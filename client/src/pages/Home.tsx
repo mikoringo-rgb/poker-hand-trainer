@@ -8,6 +8,7 @@ type GameMode = 'holdem' | 'omaha' | 'big-o';
 
 export default function Home() {
   const [gameStarted, setGameStarted] = useState(false);
+  const [showSetup, setShowSetup] = useState(false);
   const [playerCount, setPlayerCount] = useState(2);
   const [gameMode, setGameMode] = useState<GameMode>('holdem');
   const [, navigate] = useLocation();
@@ -18,7 +19,11 @@ export default function Home() {
     setGameStarted(true);
   };
 
-  const handleBack = () => setGameStarted(false);
+  const handleBack = () => { setGameStarted(false); setShowSetup(false); };
+
+  if (showSetup && !gameStarted) {
+    return <PlayerSetup onStart={handleStart} />;
+  }
 
   if (gameStarted) {
     return <GameBoard playerCount={playerCount} gameMode={gameMode} onBack={handleBack} />;
@@ -38,7 +43,7 @@ export default function Home() {
         <button className="trainer-module-card trainer-module-dealer" onClick={() => navigate('/dealer-skills')}>
           <span className="trainer-module-icon"><Coins size={25} /></span><span className="trainer-module-tag">DEALER SKILLS</span><strong>荷官技能訓練</strong><span className="trainer-module-description">點碼、籌碼辨識與桌面操作練習</span><span className="trainer-module-link">進入練習 <ArrowRight size={17} /></span>
         </button>
-        <button className="trainer-module-card trainer-module-hands" onClick={() => setGameStarted(true)}>
+        <button className="trainer-module-card trainer-module-hands" onClick={() => setShowSetup(true)}>
           <span className="trainer-module-icon"><Spade size={25} /></span><span className="trainer-module-tag">HAND STRENGTH</span><strong>牌力判斷練習</strong><span className="trainer-module-description">Hold'em、Omaha 與 Big O</span><span className="trainer-module-link">選擇玩法 <ArrowRight size={17} /></span>
         </button>
         <div className="trainer-module-card trainer-module-coming">
