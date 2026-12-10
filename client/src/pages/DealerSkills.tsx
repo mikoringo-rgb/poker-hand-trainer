@@ -28,10 +28,10 @@ function makeQuestion(enabled: Denomination[], maxCount: number): Question {
 
 function Chip({ config, index }: { config: DenominationConfig; index: number }) {
   if (config.kind === 'plaque') {
-    return <div className="dealer-plaque" style={{ left: index * 56, zIndex: index + 1 }}><span>500K</span></div>;
+    return <div className="dealer-plaque" style={{ transform: `translateX(${index * 27}px) rotate(-2deg)`, zIndex: index + 1 }}><span className="plaque-spade">♠</span><strong>500K</strong></div>;
   }
   return (
-    <div className={`dealer-chip dealer-chip-${config.color}`} style={{ left: index * 42, zIndex: index + 1 }}>
+    <div className={`dealer-chip dealer-chip-${config.color}`} style={{ transform: `translateX(${index * 21}px) rotate(${index % 2 ? 5 : -4}deg)`, zIndex: index + 1 }}>
       <span>{config.label}</span>
     </div>
   );
@@ -45,13 +45,13 @@ function ChipDisplay({ config, count }: { config: DenominationConfig; count: num
       {Array.from({ length: fullStacks }, (_, i) => (
         <div className={`dealer-stack dealer-stack-${config.color}`} key={`stack-${i}`} aria-label={`${config.stackSize}顆一疊`}>
           {Array.from({ length: config.stackSize }, (_, j) => (
-            <div className={config.kind === 'plaque' ? 'dealer-stack-plaque' : `dealer-stack-chip dealer-chip-${config.color}`} key={j} style={{ bottom: j * (config.kind === 'plaque' ? 5 : 5), zIndex: j + 1 }}>
+            <div className={config.kind === 'plaque' ? 'dealer-stack-plaque' : 'dealer-stack-chip'} key={j} style={{ bottom: j * (config.kind === 'plaque' ? 6 : 7), zIndex: j + 1 }}>
               {j === config.stackSize - 1 && <span>{config.label}</span>}
             </div>
           ))}
         </div>
       ))}
-      {loose > 0 && <div className="dealer-loose-row" style={{ width: config.kind === 'plaque' ? (loose - 1) * 56 + 65 : (loose - 1) * 42 + 47 }}>{Array.from({ length: loose }, (_, i) => <Chip config={config} index={i} key={i} />)}</div>}
+      {loose > 0 && <div className="dealer-loose-row">{Array.from({ length: loose }, (_, i) => <Chip config={config} index={i} key={i} />)}</div>}
     </div>
   );
 }
