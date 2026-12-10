@@ -433,3 +433,26 @@
 }
 
 /* Trigger fresh Vercel preview deployment */
+
+
+/* Dealer Skills chip layout correction: one continuous, non-overlapping table field */
+.dealer-table-felt{justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.dealer-chip-display{width:max-content;min-width:100%;flex-wrap:nowrap;justify-content:flex-start;align-items:flex-end;gap:28px;min-height:145px}
+.dealer-chip-cluster{width:max-content;max-width:none;flex-wrap:nowrap;justify-content:flex-start;align-items:flex-end;gap:12px;padding:6px 0}
+.dealer-stack{height:74px;width:49px;flex:none}
+.dealer-stack-chip{height:10px;width:48px}
+.dealer-stack-plaque{height:7px;width:63px}
+.dealer-loose-row{height:48px;flex:none;min-width:0}
+.dealer-chip{width:47px;height:30px}
+.dealer-plaque{width:65px;height:17px}
+@media(max-width:560px){
+  .dealer-table-felt{min-height:155px;padding:13px 12px}
+  .dealer-chip-display{min-width:max-content;min-height:125px;gap:22px}
+  .dealer-chip-cluster{gap:10px;padding:4px 0}
+  .dealer-stack{height:60px;width:40px}
+  .dealer-stack-chip{width:39px;height:8px}
+  .dealer-stack-plaque{width:53px;height:6px}
+  .dealer-loose-row{height:40px}
+  .dealer-chip{width:39px;height:25px}
+  .dealer-plaque{width:53px;height:14px}
+}
