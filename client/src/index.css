@@ -816,3 +816,29 @@
   .dealer-3d-stack>.dealer-object{transform:scale(.9);transform-origin:bottom left}
   .dealer-plaque-3d{transform:scale(.9);transform-origin:bottom center}
 }
+
+
+/* Three.js real 3D chip viewport */
+.dealer-table-felt{
+  display:block!important;
+  height:290px!important;
+  min-height:290px!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border-radius:18px;
+  background:#e9dfce!important;
+  perspective:none!important;
+}
+.dealer-three-scene{
+  width:100%;
+  height:100%;
+  min-height:290px;
+  overflow:hidden;
+  border-radius:inherit;
+  touch-action:pan-y;
+}
+.dealer-three-scene canvas{display:block;width:100%;height:100%}
+@media(max-width:560px){
+  .dealer-table-felt{height:275px!important;min-height:275px!important}
+  .dealer-three-scene{min-height:275px}
+}
