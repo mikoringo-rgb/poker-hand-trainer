@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import ChipScene from '../components/ChipScene';
 import { useLocation } from 'wouter';
 import { ChevronDown, ChevronLeft, Clock3, Menu, RotateCcw, Trophy } from 'lucide-react';
 
@@ -26,51 +27,6 @@ function makeQuestion(enabled: Denomination[], maxCount: number): Question {
   return { counts, total };
 }
 
-function Chip({ config, index }: { config: DenominationConfig; index: number }) {
-  const isPlaque = config.kind === 'plaque';
-  return (
-    <div className={isPlaque ? 'dealer-object dealer-plaque-3d' : `dealer-object dealer-chip-3d dealer-chip-3d-${config.color}`}
-      style={{ '--chip-index': index, transform: `translateY(${index % 2 ? 3 : 0}px) rotate(${index % 2 ? 7 : -5}deg)`, zIndex: index + 1 } as React.CSSProperties}>
-      <div className="dealer-object-side" />
-      <div className="dealer-object-top">
-        {isPlaque ? <><span className="dealer-plaque-spade">♠</span><strong>500K</strong></> : <><span className="dealer-chip-edge-marks" /><strong>{config.label}</strong></>}
-      </div>
-    </div>
-  );
-}
-
-function ChipDisplay({ config, count }: { config: DenominationConfig; count: number }) {
-  const fullStacks = Math.floor(count / config.stackSize);
-  const loose = count % config.stackSize;
-  return (
-    <div className={`dealer-chip-cluster dealer-cluster-${config.color}`} aria-label={`${config.label} ${count}顆`}>
-      {Array.from({ length: fullStacks }, (_, i) => (
-        <div className={`dealer-3d-stack dealer-3d-stack-${config.color}`} key={`stack-${i}`} aria-label={`${config.stackSize}顆一疊`}>
-          {Array.from({ length: config.stackSize }, (_, j) => (
-            <div className={`dealer-object ${config.kind === 'plaque' ? 'dealer-plaque-3d' : `dealer-chip-3d dealer-chip-3d-${config.color}`}`} key={j}
-              style={{ bottom: j * (config.kind === 'plaque' ? 7 : 8), zIndex: j + 1 }}>
-              <div className="dealer-object-side" />
-              <div className="dealer-object-top">
-                {j === config.stackSize - 1 ? (config.kind === 'plaque' ? <><span className="dealer-plaque-spade">♠</span><strong>500K</strong></> : <><span className="dealer-chip-edge-marks" /><strong>{config.label}</strong></>) : null}
-              </div>
-            </div>
-          ))}
-        </div>
-      ))}
-      {loose > 0 && <div className="dealer-loose-row">{Array.from({ length: loose }, (_, i) => <Chip config={config} index={i} key={i} />)}</div>}
-    </div>
-  );
-}
-
-function ChipDisplayArea({ enabled, question }: { enabled: Denomination[]; question: Question }) {
-  return (
-    <div className="dealer-chip-display">
-      {DENOMINATIONS.filter((item) => enabled.includes(item.value)).map((item) => (
-        <ChipDisplay key={item.value} config={item} count={question.counts[item.value] ?? 0} />
-      ))}
-    </div>
-  );
-}
 
 export default function DealerSkills() {
   const [, navigate] = useLocation();
@@ -184,7 +140,7 @@ export default function DealerSkills() {
         <section className="dealer-practice">
           <div className="dealer-section-heading"><div><span className="dealer-step">02</span><h2>計算籌碼總額</h2></div><span>請輸入總金額</span></div>
           <div className="dealer-table dealer-table-felt">
-            {enabled.length ? <ChipDisplayArea enabled={enabled} question={question} /> : <div className="dealer-empty">請至少選擇一種面額</div>}
+            {enabled.length ? <ChipScene enabled={enabled} counts={question.counts} /> : <div className="dealer-empty">請至少選擇一種面額</div>}
           </div>
           <div className="dealer-answer">
             <label htmlFor="dealer-answer">籌碼總額</label>
