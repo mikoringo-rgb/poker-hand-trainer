@@ -341,3 +341,58 @@
 .dealer-answer{padding:0 1px}.dealer-answer-row{display:flex;align-items:center;gap:8px;background:#faf7f0;border:1px solid #ded4c3;border-radius:10px;padding:5px 5px 5px 12px}.dealer-currency{font-family:Georgia,serif;color:#9a8050;font-size:19px}.dealer-answer-row input{min-width:0;flex:1;background:transparent;outline:none;border:0;color:#463628;font-size:15px;font-weight:650}.dealer-answer-row input::placeholder{font-size:12px;color:#b2a797;font-weight:400}.dealer-answer-row button,.dealer-complete button{background:#8d7040;color:#fff;border-radius:8px;padding:10px 13px;font-size:11px;font-weight:700;white-space:nowrap}.dealer-answer-row button:disabled{opacity:.45}.dealer-hint{font-size:10px;color:#a19687;margin:8px 0 0}.dealer-feedback{font-size:12px;font-weight:700;margin-top:9px}.dealer-feedback.correct{color:#38734e}.dealer-feedback.incorrect{color:#a4473f}.dealer-empty{padding:25px;text-align:center;color:#9c8e7b;font-size:12px}.dealer-complete{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#eee5d3;border:1px solid #d9c79e;border-radius:12px;padding:14px}.dealer-complete strong,.dealer-complete span{display:block}.dealer-complete strong{font-size:14px;color:#4c3926}.dealer-complete span{font-size:10px;color:#89765b;margin-top:4px}.dealer-complete button{display:flex;align-items:center;gap:6px}
 .trainer-home{min-height:100svh;background:#f4f0e7;color:#34291f;padding-bottom:24px}.trainer-home-header{height:66px;background:#33271f;color:white;display:flex;align-items:center;padding:0 max(20px,calc((100vw - 900px)/2))}.trainer-home-hero{width:min(100% - 36px,850px);margin:0 auto;padding:56px 0 30px}.trainer-home-hero h1{font-size:clamp(32px,7vw,48px);line-height:1.22}.trainer-module-grid{width:min(100% - 36px,850px);margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.trainer-module-card{min-height:215px;border:1px solid #e2d8c7;border-radius:16px;background:#fffdf8;text-align:left;padding:20px;display:flex;flex-direction:column;align-items:flex-start;box-shadow:0 5px 20px #3c2b160b}.trainer-module-card:disabled{opacity:.7}.trainer-module-icon{width:42px;height:42px;border-radius:12px;background:#f1e8d6;color:#987a43;display:grid;place-items:center;margin-bottom:14px}.trainer-module-tag{font-size:9px;letter-spacing:.16em;color:#a58b56;font-weight:800}.trainer-module-card strong{font-family:Georgia,serif;font-size:21px;color:#463426;margin-top:5px}.trainer-module-description{font-size:12px;color:#938675;margin-top:6px}.trainer-module-link{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:750;color:#8d7040;margin-top:auto;padding-top:18px}.trainer-module-coming{opacity:.7}.trainer-home-footer{text-align:center;color:#b2a58f;font-size:9px;letter-spacing:.18em;padding:35px 10px 0}
 @media(max-width:560px){.dealer-content{width:calc(100% - 22px)}.dealer-intro{padding:22px 0 14px}.dealer-level{font-size:8px;padding:5px 6px}.dealer-stats{padding:11px 3px}.dealer-stats>div{padding:0 5px;column-gap:3px}.dealer-stats strong{font-size:14px}.dealer-stats span:not(.dealer-stat-symbol){font-size:9px}.dealer-setting-grid{grid-template-columns:1fr;gap:13px}.dealer-settings,.dealer-practice{padding:13px}.dealer-denom-options{gap:5px}.dealer-check{padding:7px 4px}.dealer-check strong{font-size:9px}.dealer-section-heading>span{font-size:9px}.dealer-table{padding:8px}.trainer-module-grid{grid-template-columns:1fr}.trainer-module-card{min-height:185px}.trainer-home-hero{padding:42px 0 24px}}
+
+
+/* Dealer Skills mobile usability refinement */
+.dealer-settings{padding:0;overflow:hidden}
+.dealer-settings-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;cursor:pointer}
+.dealer-settings-summary::-webkit-details-marker{display:none}
+.dealer-settings-summary>span:first-child{display:flex;align-items:center;gap:9px}
+.dealer-settings-summary strong{font-size:14px;color:#49382a}
+.dealer-settings-summary>span:last-child{display:flex;align-items:center;gap:5px;font-size:10px;color:#9b896f}
+.dealer-settings[open] .dealer-settings-summary{border-bottom:1px solid #eee5d8;margin-bottom:14px}
+.dealer-settings .dealer-setting-grid{padding:0 15px 15px}
+.dealer-practice{padding-top:13px}
+.dealer-chip-units{gap:15px}
+.dealer-loose-row{flex:none}
+.dealer-stack{width:35px}
+@media(max-width:560px){
+  .dealer-header{height:54px}
+  .dealer-content{width:calc(100% - 20px)}
+  .dealer-intro{padding:13px 0 10px;align-items:center}
+  .dealer-eyebrow{font-size:8px;margin-bottom:4px}
+  .dealer-intro h1{font-size:25px}
+  .dealer-intro p:not(.dealer-eyebrow){font-size:10px;margin-top:3px}
+  .dealer-level{font-size:7px}
+  .dealer-stats{margin-bottom:9px;padding:8px 2px;border-radius:11px}
+  .dealer-stats>div{padding:0 4px}
+  .dealer-stats strong{font-size:13px;margin-top:1px}
+  .dealer-stats span:not(.dealer-stat-symbol){font-size:8px}
+  .dealer-settings{margin-bottom:9px;border-radius:11px}
+  .dealer-settings-summary{padding:10px 12px}
+  .dealer-practice{padding:11px;margin-bottom:10px;border-radius:11px}
+  .dealer-section-heading{margin-bottom:9px}
+  .dealer-section-heading h2{font-size:13px}
+  .dealer-section-heading>span{font-size:8px}
+  .dealer-table{padding:5px 9px;margin-bottom:9px;min-height:0;border-radius:9px}
+  .dealer-denom-row{grid-template-columns:48px 1fr;gap:4px;padding:4px 0}
+  .dealer-denom-label strong{font-size:10px}
+  .dealer-denom-label span{font-size:8px}
+  .dealer-chip-field{padding:2px 0 4px}
+  .dealer-chip-units{min-height:37px;gap:10px}
+  .dealer-stack{height:35px;width:29px}
+  .dealer-stack-chip{width:27px;height:7px}
+  .dealer-stack-plaque{width:30px;height:5px}
+  .dealer-stack-plaque span{font-size:4px}
+  .dealer-stack-chip span{font-size:5px}
+  .dealer-loose-row{height:31px}
+  .dealer-chip{top:5px;width:29px;height:19px}
+  .dealer-chip span{font-size:5px}
+  .dealer-plaque{top:9px;width:40px;height:11px}
+  .dealer-plaque span{font-size:5px}
+  .dealer-answer>label{margin-bottom:5px}
+  .dealer-answer-row{padding:4px 4px 4px 9px}
+  .dealer-answer-row input{font-size:14px}
+  .dealer-answer-row button{padding:9px 11px;font-size:10px}
+  .dealer-hint{font-size:9px;margin-top:5px}
+}
