@@ -396,3 +396,38 @@
   .dealer-answer-row button{padding:9px 11px;font-size:10px}
   .dealer-hint{font-size:9px;margin-top:5px}
 }
+
+
+/* Unified table layout: physical chip field, not denomination rows */
+.dealer-table-felt{background:linear-gradient(145deg,#eee7d9,#e7dece);border:1px solid #d9cdb9;border-radius:14px;padding:20px 16px;min-height:190px;display:flex;align-items:center;overflow:hidden}
+.dealer-chip-display{width:100%;display:flex;align-items:flex-end;justify-content:center;flex-wrap:wrap;gap:22px 26px;min-height:145px}
+.dealer-chip-cluster{display:flex;align-items:flex-end;flex-wrap:wrap;gap:13px;max-width:100%;padding:6px 2px}
+.dealer-stack{height:74px;width:49px;position:relative;flex:none}
+.dealer-stack-chip{left:0;width:48px;height:10px;border-radius:50%;border-width:2px;border-style:solid;box-shadow:0 2px 2px #392d2350}
+.dealer-stack-chip span,.dealer-chip span{font-size:8px}
+.dealer-stack-plaque{left:0;width:63px;height:7px;border-radius:2px;box-shadow:0 1px 2px #392d2350}
+.dealer-stack-plaque span{font-size:6px}
+.dealer-stack-plaque:nth-child(1){transform:translateX(0)}
+.dealer-loose-row{height:48px;position:relative;min-width:30px;flex:none}
+.dealer-chip{top:9px;width:47px;height:30px;border-width:3px;border-style:dashed;box-shadow:0 3px 3px #392d2350}
+.dealer-plaque{top:17px;width:65px;height:17px;border-radius:3px;box-shadow:0 3px 3px #392d2350}
+.dealer-plaque span{font-size:8px}
+.dealer-chip-cluster .dealer-stack-plaque{border-color:#9b8149}
+.dealer-stack-gold .dealer-stack-chip{border-color:#f5df9b}
+.dealer-stack-wine .dealer-stack-chip{border-color:#e2a7b0}
+.dealer-stack-blue .dealer-stack-chip{border-color:#b2cee0}
+@media(max-width:560px){
+ .dealer-table-felt{padding:13px 9px;min-height:190px}
+ .dealer-chip-display{justify-content:center;gap:16px 13px;min-height:160px}
+ .dealer-chip-cluster{gap:8px;justify-content:center;padding:4px 0}
+ .dealer-stack{height:60px;width:40px}
+ .dealer-stack-chip{width:39px;height:8px}
+ .dealer-stack-plaque{width:53px;height:6px}
+ .dealer-stack-plaque span{font-size:5px}
+ .dealer-stack-chip span{font-size:7px}
+ .dealer-loose-row{height:40px}
+ .dealer-chip{top:7px;width:39px;height:25px}
+ .dealer-chip span{font-size:7px}
+ .dealer-plaque{top:14px;width:53px;height:14px}
+ .dealer-plaque span{font-size:6px}
+}
