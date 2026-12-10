@@ -28,10 +28,10 @@ function makeQuestion(enabled: Denomination[], maxCount: number): Question {
 
 function Chip({ config, index }: { config: DenominationConfig; index: number }) {
   if (config.kind === 'plaque') {
-    return <div className="dealer-plaque" style={{ left: index * 22, zIndex: index + 1 }}><span>500,000</span></div>;
+    return <div className="dealer-plaque" style={{ left: index * 56, zIndex: index + 1 }}><span>500K</span></div>;
   }
   return (
-    <div className={`dealer-chip dealer-chip-${config.color}`} style={{ left: index * 19, zIndex: index + 1 }}>
+    <div className={`dealer-chip dealer-chip-${config.color}`} style={{ left: index * 42, zIndex: index + 1 }}>
       <span>{config.label}</span>
     </div>
   );
@@ -51,7 +51,7 @@ function ChipDisplay({ config, count }: { config: DenominationConfig; count: num
           ))}
         </div>
       ))}
-      {loose > 0 && <div className="dealer-loose-row">{Array.from({ length: loose }, (_, i) => <Chip config={config} index={i} key={i} />)}</div>}
+      {loose > 0 && <div className="dealer-loose-row" style={{ width: config.kind === 'plaque' ? (loose - 1) * 56 + 65 : (loose - 1) * 42 + 47 }}>{Array.from({ length: loose }, (_, i) => <Chip config={config} index={i} key={i} />)}</div>}
     </div>
   );
 }
