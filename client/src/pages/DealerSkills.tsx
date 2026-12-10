@@ -54,7 +54,7 @@ function ChipGroup({ config, count }: { config: DenominationConfig; count: numbe
               ))}
             </div>
           ))}
-          {loose > 0 && <div className="dealer-loose-row">{Array.from({ length: loose }, (_, i) => <Chip config={config} index={i} key={i} />)}</div>}
+          {loose > 0 && <div className="dealer-loose-row" style={{ width: (config.kind === 'plaque' ? 46 : 34) + Math.max(0, loose - 1) * (config.kind === 'plaque' ? 22 : 19) }}>{Array.from({ length: loose }, (_, i) => <Chip config={config} index={i} key={i} />)}</div>}
         </div>
       </div>
     </div>
@@ -160,15 +160,15 @@ export default function DealerSkills() {
           <div><span className="dealer-stat-symbol">題</span><span>已作答</span><strong>{answered} / 20</strong></div>
         </section>
 
-        <section className="dealer-settings">
-          <div className="dealer-section-heading"><div><span className="dealer-step">01</span><h2>練習設定</h2></div><span>自訂本次練習範圍</span></div>
+        <details className="dealer-settings">
+          <summary className="dealer-settings-summary"><span><span className="dealer-step">01</span><strong>練習設定</strong></span><span>調整面額與顆數 <ChevronDown size={16} /></span></summary>
           <div className="dealer-setting-grid">
             <div><label className="dealer-setting-label">使用面額</label><div className="dealer-denom-options">
               {DENOMINATIONS.map((item) => <label className={`dealer-check ${enabled.includes(item.value) ? 'selected' : ''}`} key={item.value}><input type="checkbox" checked={enabled.includes(item.value)} onChange={() => toggleDenomination(item.value)} /><span className={`dealer-mini-chip dealer-mini-${item.color}`}>{item.label}</span><strong>{item.label}</strong></label>)}
             </div></div>
             <div><label className="dealer-setting-label" htmlFor="chip-limit">每種面額約有幾顆</label><div className="dealer-select-wrap"><select id="chip-limit" value={maxCount} onChange={(event) => { const next = Number(event.target.value); setMaxCount(next); setQuestion(makeQuestion(enabled, next)); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}><option value={20}>20 顆以下</option><option value={50}>50 顆以下</option><option value={80}>80 顆以下</option></select><ChevronDown size={17} /></div></div>
           </div>
-        </section>
+        </details>
 
         <section className="dealer-practice">
           <div className="dealer-section-heading"><div><span className="dealer-step">02</span><h2>計算籌碼總額</h2></div><span>請輸入總金額</span></div>
