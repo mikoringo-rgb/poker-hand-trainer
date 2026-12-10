@@ -664,3 +664,155 @@
   .dealer-plaque{width:58px;height:27px}
   .dealer-chip{width:47px;height:29px}
 }
+
+
+/* True dimensional chip objects: layered side walls, raised top faces and perspective */
+.dealer-table-felt{
+  display:block!important;
+  min-height:250px;
+  padding:22px 16px!important;
+  overflow:hidden!important;
+  perspective:1100px;
+  background:radial-gradient(ellipse at 50% 35%,#f4eee2 0%,#e9dfce 72%,#ded1bc 100%);
+}
+.dealer-chip-display{
+  width:100%!important;
+  min-width:0!important;
+  min-height:205px;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-content:space-around;
+  align-items:center;
+  justify-content:space-around!important;
+  gap:20px 12px!important;
+  perspective:1000px;
+}
+.dealer-chip-cluster{
+  flex:1 1 42%;
+  width:auto!important;
+  min-width:0;
+  max-width:100%!important;
+  min-height:75px;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:flex-end;
+  justify-content:center!important;
+  gap:12px 9px!important;
+  padding:8px 3px!important;
+}
+.dealer-3d-stack{
+  position:relative;
+  flex:0 0 58px;
+  width:58px;
+  height:66px;
+  margin:0 2px 4px;
+  transform-style:preserve-3d;
+}
+.dealer-3d-stack-plaque{height:53px}
+.dealer-object{
+  position:relative;
+  width:58px;
+  height:44px;
+  flex:0 0 58px;
+  transform-style:preserve-3d;
+  filter:drop-shadow(0 5px 3px #33281955);
+}
+.dealer-3d-stack>.dealer-object{
+  position:absolute;
+  left:0;
+  bottom:0;
+}
+.dealer-object-side{
+  position:absolute;
+  left:2px;
+  right:2px;
+  top:10px;
+  height:25px;
+  border-radius:5px 5px 12px 12px;
+  background:linear-gradient(90deg,#151619,#44464a 18%,#111214 38%,#4a4c50 56%,#17181b 78%,#08090a);
+  box-shadow:inset 0 -3px 3px #0008,inset 0 1px 2px #fff5;
+}
+.dealer-object-top{
+  position:absolute;
+  left:0;
+  top:0;
+  width:58px;
+  height:36px;
+  border-radius:50%;
+  transform:translateZ(7px) rotateX(8deg);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 50% 38%,#35373b 0 49%,#17181b 66%,#08090b 73%);
+  border:3px solid #d9d6cc;
+  box-shadow:inset 0 1px 2px #fff8,inset 0 -3px 4px #0009,0 1px 1px #0008;
+}
+.dealer-object-top::before{
+  content:"";
+  position:absolute;
+  inset:3px;
+  border:1.5px solid #c6a95e;
+  border-radius:50%;
+  box-shadow:inset 0 0 0 1px #fff2;
+}
+.dealer-object-top strong{
+  position:relative;
+  z-index:2;
+  color:#fff;
+  font-size:11px;
+  font-weight:900;
+  letter-spacing:-.3px;
+  text-shadow:0 1px 2px #000;
+}
+.dealer-chip-edge-marks{
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:repeating-conic-gradient(from 4deg,transparent 0deg 12deg,#f4f1e9 12deg 21deg,transparent 21deg 32deg);
+  opacity:.92;
+}
+.dealer-chip-3d-gold .dealer-object-side{background:linear-gradient(90deg,#76551d,#d5b85e 18%,#8b6825 42%,#e2c46c 62%,#76551d)}
+.dealer-chip-3d-gold .dealer-object-top{background:radial-gradient(ellipse at 50% 38%,#292a2e 0 49%,#111214 66%,#08090b 73%);border-color:#d9bd70}
+.dealer-chip-3d-wine .dealer-object-side{background:linear-gradient(90deg,#64131e,#e14a55 18%,#8e1724 42%,#f06b70 62%,#64131e)}
+.dealer-chip-3d-wine .dealer-object-top{background:radial-gradient(ellipse at 50% 38%,#c62a38 0 49%,#851622 66%,#510b15 73%);border-color:#f3eee5}
+.dealer-chip-3d-wine .dealer-object-top::before{border-color:#f2e9df;border-style:dashed}
+.dealer-chip-3d-blue .dealer-object-side{background:linear-gradient(90deg,#1b4059,#77b1d3 18%,#285c7c 42%,#a4d1e8 62%,#1b4059)}
+.dealer-chip-3d-blue .dealer-object-top{background:radial-gradient(ellipse at 50% 38%,#347ba6 0 49%,#1d4e70 66%,#102f47 73%);border-color:#e4edf2}
+.dealer-chip-3d-blue .dealer-object-top::before{border-color:#f0f3f2;border-style:dashed}
+.dealer-plaque-3d{height:43px;width:76px;flex-basis:76px}
+.dealer-plaque-3d .dealer-object-side{
+  left:1px;right:1px;top:9px;height:29px;border-radius:5px;
+  background:linear-gradient(180deg,#d9bd70,#987333 48%,#6c4d20);
+  box-shadow:inset 0 -3px 3px #47320f99,inset 0 1px 2px #fff9;
+}
+.dealer-plaque-3d .dealer-object-top{
+  width:76px;height:37px;top:0;left:0;border-radius:7px;
+  transform:translateZ(7px) rotateX(5deg);
+  border:3px solid #d9bd70;
+  background:linear-gradient(135deg,#551b48,#2d102f 78%);
+  box-shadow:inset 0 0 0 2px #f2d98e,inset 0 1px 3px #fff8,0 2px 2px #0007;
+}
+.dealer-plaque-3d .dealer-object-top::before{inset:4px;border:1px solid #e5c66d;border-radius:3px}
+.dealer-plaque-spade{position:relative;z-index:2;color:#f3d77e;font-size:11px;margin-right:3px}
+.dealer-plaque-3d .dealer-object-top strong{color:#f4d77c;font-family:Georgia,serif;font-size:12px}
+.dealer-loose-row{
+  position:relative;
+  flex:0 1 100%;
+  min-width:0;
+  height:50px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:2px;
+}
+.dealer-loose-row .dealer-object{margin-right:-13px}
+@media(max-width:560px){
+  .dealer-table-felt{min-height:230px;padding:14px 8px!important}
+  .dealer-chip-display{min-height:195px;gap:12px 4px!important}
+  .dealer-chip-cluster{flex-basis:45%;gap:10px 5px!important;padding:5px 0!important}
+  .dealer-3d-stack{transform:scale(.88);transform-origin:bottom center;margin-left:-3px;margin-right:-3px}
+  .dealer-object{transform:scale(.9);transform-origin:bottom center}
+  .dealer-3d-stack>.dealer-object{transform:scale(.9);transform-origin:bottom left}
+  .dealer-plaque-3d{transform:scale(.9);transform-origin:bottom center}
+}
