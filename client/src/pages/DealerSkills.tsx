@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'wouter';
 import { ChevronDown, ChevronLeft, Clock3, Menu, RotateCcw, Trophy } from 'lucide-react';
 
 type Denomination = 500000 | 100000 | 25000 | 5000;
@@ -60,7 +61,8 @@ function ChipGroup({ config, count }: { config: DenominationConfig; count: numbe
   );
 }
 
-export default function DealerSkills({ onBack, onNavigate }: { onBack: () => void; onNavigate: () => void }) {
+export default function DealerSkills() {
+  const [, navigate] = useLocation();
   const [enabled, setEnabled] = useState<Denomination[]>([500000, 100000, 25000, 5000]);
   const [maxCount, setMaxCount] = useState(20);
   const [question, setQuestion] = useState<Question>(() => makeQuestion([500000, 100000, 25000, 5000], 20));
@@ -86,8 +88,12 @@ export default function DealerSkills({ onBack, onNavigate }: { onBack: () => voi
   const elapsedLabel = useMemo(() => `${String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:${String(elapsedSeconds % 60).padStart(2, '0')}`, [elapsedSeconds]);
 
   const toggleDenomination = (value: Denomination) => {
-    setEnabled((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value]);
+    const next = enabled.includes(value) ? enabled.filter((item) => item !== value) : [...enabled, value];
+    setEnabled(next);
+    setQuestion(makeQuestion(next, maxCount));
+    setAnswer('');
     setFeedback(null);
+    setQuestionStartedAt(null);
   };
 
   const startQuestion = () => {
@@ -133,11 +139,11 @@ export default function DealerSkills({ onBack, onNavigate }: { onBack: () => voi
   return (
     <main className="dealer-shell">
       <header className="dealer-header">
-        <button className="dealer-icon-button" onClick={onBack} aria-label="返回首頁"><ChevronLeft size={21} /></button>
+        <button className="dealer-icon-button" onClick={() => navigate('/')} aria-label="返回首頁"><ChevronLeft size={21} /></button>
         <div className="dealer-brand"><span className="dealer-brand-mark">D</span><div><strong>DEALER SKILLS</strong><small>荷官技能訓練</small></div></div>
         <div className="dealer-menu-wrap">
           <button className="dealer-icon-button" onClick={() => setMenuOpen((value) => !value)} aria-label="開啟導覽選單"><Menu size={21} /></button>
-          {menuOpen && <div className="dealer-menu"><button onClick={() => { setMenuOpen(false); onBack(); }}>訓練首頁</button><button onClick={() => { setMenuOpen(false); onNavigate(); }}>牌力判斷練習</button><button className="active">點碼練習</button></div>}
+          {menuOpen && <div className="dealer-menu"><button onClick={() => { setMenuOpen(false); navigate('/'); }}>訓練首頁</button><button onClick={() => { setMenuOpen(false); navigate('/'); }}>牌力判斷練習</button><button className="active">點碼練習</button></div>}
         </div>
       </header>
 
@@ -160,7 +166,7 @@ export default function DealerSkills({ onBack, onNavigate }: { onBack: () => voi
             <div><label className="dealer-setting-label">使用面額</label><div className="dealer-denom-options">
               {DENOMINATIONS.map((item) => <label className={`dealer-check ${enabled.includes(item.value) ? 'selected' : ''}`} key={item.value}><input type="checkbox" checked={enabled.includes(item.value)} onChange={() => toggleDenomination(item.value)} /><span className={`dealer-mini-chip dealer-mini-${item.color}`}>{item.label}</span><strong>{item.label}</strong></label>)}
             </div></div>
-            <div><label className="dealer-setting-label" htmlFor="chip-limit">每種面額約有幾顆</label><div className="dealer-select-wrap"><select id="chip-limit" value={maxCount} onChange={(event) => { setMaxCount(Number(event.target.value)); setFeedback(null); }}><option value={20}>20 顆以下</option><option value={50}>50 顆以下</option><option value={80}>80 顆以下</option></select><ChevronDown size={17} /></div></div>
+            <div><label className="dealer-setting-label" htmlFor="chip-limit">每種面額約有幾顆</label><div className="dealer-select-wrap"><select id="chip-limit" value={maxCount} onChange={(event) => { const next = Number(event.target.value); setMaxCount(next); setQuestion(makeQuestion(enabled, next)); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}><option value={20}>20 顆以下</option><option value={50}>50 顆以下</option><option value={80}>80 顆以下</option></select><ChevronDown size={17} /></div></div>
           </div>
         </section>
 
