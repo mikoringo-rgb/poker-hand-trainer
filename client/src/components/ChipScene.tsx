@@ -78,7 +78,7 @@ export default function ChipScene({ counts, enabled }: Props) {
     const key = new THREE.DirectionalLight(0xfff2d8, 3.1); key.position.set(-5,12,8); key.castShadow=true; scene.add(key);
     const fill = new THREE.DirectionalLight(0xffffff,1.2); fill.position.set(7,8,-6); scene.add(fill);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(30,16),new THREE.MeshStandardMaterial({color:'#e9dfce',roughness:.94}));
-    ground.rotation.x=-Math.PI/2; ground.position.y=-.18; ground.receiveShadow=true; scene.add(ground);
+    ground.rotation.x=-Math.PI/2; ground.position.y=0; ground.receiveShadow=true; scene.add(ground);
     const objects: THREE.Object3D[]=[];
     const active=DENOMS.filter(d=>enabled.includes(d.value));
     const maxStacks=Math.max(1,...active.map(d=>Math.ceil((counts[d.value]||0)/d.stackSize)));
@@ -92,7 +92,7 @@ export default function ChipScene({ counts, enabled }: Props) {
         const group=new THREE.Group();
         for(let j=0;j<pieces;j++){
           const chip=makeChip(d);
-          chip.position.y=j*(d.plaque?.105:.135);
+          chip.position.y=.085+j*(d.plaque?.105:.135);
           chip.rotation.y=(i%3)*.07;
           group.add(chip);
         }
