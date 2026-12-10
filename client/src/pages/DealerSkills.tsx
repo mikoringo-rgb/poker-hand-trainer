@@ -27,12 +27,14 @@ function makeQuestion(enabled: Denomination[], maxCount: number): Question {
 }
 
 function Chip({ config, index }: { config: DenominationConfig; index: number }) {
-  if (config.kind === 'plaque') {
-    return <div className="dealer-plaque" style={{ transform: `translateX(${index * 27}px) rotate(-2deg)`, zIndex: index + 1 }}><span className="plaque-spade">♠</span><strong>500K</strong></div>;
-  }
+  const isPlaque = config.kind === 'plaque';
   return (
-    <div className={`dealer-chip dealer-chip-${config.color}`} style={{ transform: `translateX(${index * 21}px) rotate(${index % 2 ? 5 : -4}deg)`, zIndex: index + 1 }}>
-      <span>{config.label}</span>
+    <div className={isPlaque ? 'dealer-object dealer-plaque-3d' : `dealer-object dealer-chip-3d dealer-chip-3d-${config.color}`}
+      style={{ '--chip-index': index, transform: `translateY(${index % 2 ? 3 : 0}px) rotate(${index % 2 ? 7 : -5}deg)`, zIndex: index + 1 } as React.CSSProperties}>
+      <div className="dealer-object-side" />
+      <div className="dealer-object-top">
+        {isPlaque ? <><span className="dealer-plaque-spade">♠</span><strong>500K</strong></> : <><span className="dealer-chip-edge-marks" /><strong>{config.label}</strong></>}
+      </div>
     </div>
   );
 }
@@ -43,10 +45,14 @@ function ChipDisplay({ config, count }: { config: DenominationConfig; count: num
   return (
     <div className={`dealer-chip-cluster dealer-cluster-${config.color}`} aria-label={`${config.label} ${count}顆`}>
       {Array.from({ length: fullStacks }, (_, i) => (
-        <div className={`dealer-stack dealer-stack-${config.color}`} key={`stack-${i}`} aria-label={`${config.stackSize}顆一疊`}>
+        <div className={`dealer-3d-stack dealer-3d-stack-${config.color}`} key={`stack-${i}`} aria-label={`${config.stackSize}顆一疊`}>
           {Array.from({ length: config.stackSize }, (_, j) => (
-            <div className={config.kind === 'plaque' ? 'dealer-stack-plaque' : 'dealer-stack-chip'} key={j} style={{ bottom: j * (config.kind === 'plaque' ? 6 : 7), zIndex: j + 1 }}>
-              {j === config.stackSize - 1 && <span>{config.label}</span>}
+            <div className={`dealer-object ${config.kind === 'plaque' ? 'dealer-plaque-3d' : `dealer-chip-3d dealer-chip-3d-${config.color}`}`} key={j}
+              style={{ bottom: j * (config.kind === 'plaque' ? 7 : 8), zIndex: j + 1 }}>
+              <div className="dealer-object-side" />
+              <div className="dealer-object-top">
+                {j === config.stackSize - 1 ? (config.kind === 'plaque' ? <><span className="dealer-plaque-spade">♠</span><strong>500K</strong></> : <><span className="dealer-chip-edge-marks" /><strong>{config.label}</strong></>) : null}
+              </div>
             </div>
           ))}
         </div>
