@@ -1,124 +1,156 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
-type ChipCounts = Record<500000 | 100000 | 25000 | 5000, number>;
-type Props = { counts: ChipCounts; enabled: number[] };
-type Denom = { value: 500000 | 100000 | 25000 | 5000; label: string; color: number; side: number; stackSize: number; plaque?: boolean };
+type Denomination = 500000 | 100000 | 25000 | 5000;
+type Props = { counts: Record<Denomination, number>; enabled: number[] };
+type Denom = { value: Denomination; label: string; face: number; side: number; edge: number; stackSize: number; plaque?: boolean };
 
 const DENOMS: Denom[] = [
-  { value: 500000, label: '500K', color: 0x4a1740, side: 0xb7964d, stackSize: 4, plaque: true },
-  { value: 100000, label: '100K', color: 0x17191d, side: 0xeeeeea, stackSize: 10 },
-  { value: 25000, label: '25K', color: 0xb91f2c, side: 0xf2eee5, stackSize: 4 },
-  { value: 5000, label: '5K', color: 0x24658e, side: 0xe9f0f3, stackSize: 4 },
+  { value: 500000, label: '500K', face: 0x4a1740, side: 0xb7964d, edge: 0xe7cf8b, stackSize: 4, plaque: true },
+  { value: 100000, label: '100K', face: 0x17191d, side: 0x292b30, edge: 0xf2eee5, stackSize: 10 },
+  { value: 25000, label: '25K', face: 0xb91f2c, side: 0x941824, edge: 0xf2eee5, stackSize: 4 },
+  { value: 5000, label: '5K', face: 0x24658e, side: 0x194d70, edge: 0xf2eee5, stackSize: 4 },
 ];
 
-function labelTexture(label: string, plaque: boolean, color: number) {
+function makeFaceTexture(d: Denom) {
   const canvas = document.createElement('canvas');
   canvas.width = 512; canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, 512, 512);
-  if (plaque) {
+  if (d.plaque) {
     ctx.fillStyle = '#4a1740'; ctx.fillRect(0, 0, 512, 512);
-    ctx.strokeStyle = '#e6c978'; ctx.lineWidth = 20; ctx.strokeRect(20, 20, 472, 472);
-    ctx.strokeStyle = '#f5e4ae'; ctx.lineWidth = 5; ctx.strokeRect(42, 42, 428, 428);
-    ctx.fillStyle = '#f3d77e'; ctx.font = 'bold 62px Georgia'; ctx.textAlign = 'center';
-    ctx.fillText('♠', 256, 170); ctx.font = 'bold 112px Georgia'; ctx.fillText(label, 256, 320);
+    ctx.strokeStyle = '#d9bd70'; ctx.lineWidth = 22; ctx.strokeRect(12, 12, 488, 488);
+    ctx.strokeStyle = '#f3df9c'; ctx.lineWidth = 5; ctx.strokeRect(36, 36, 440, 440);
+    ctx.fillStyle = '#f3d77e'; ctx.textAlign = 'center';
+    ctx.font = 'bold 74px Georgia'; ctx.fillText('♠', 256, 174);
+    ctx.font = 'bold 112px Georgia'; ctx.fillText('500K', 256, 326);
   } else {
-    ctx.fillStyle = '#d8bd70'; ctx.beginPath(); ctx.arc(256,256,238,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#f5f1e8'; ctx.beginPath(); ctx.arc(256,256,218,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#'+color.toString(16).padStart(6,'0'); ctx.beginPath(); ctx.arc(256,256,192,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle = '#d8bd70'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(256,256,165,0,Math.PI*2); ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 88px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label,256,258);
-    ctx.fillStyle = '#f4f0e7';
-    for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.save();ctx.translate(256+205*Math.cos(a),256+205*Math.sin(a));ctx.rotate(a);ctx.fillRect(-18,-24,36,48);ctx.restore();}
+    ctx.fillStyle = '#f4efe3'; ctx.beginPath(); ctx.arc(256,256,250,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#d7b95f'; ctx.beginPath(); ctx.arc(256,256,226,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#'+d.face.toString(16).padStart(6,'0'); ctx.beginPath(); ctx.arc(256,256,207,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#f0d98d'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(256,256,177,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 86px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(d.label,256,260);
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
   return texture;
 }
 
 function makeChip(d: Denom) {
   const group = new THREE.Group();
+  const faceTexture = makeFaceTexture(d);
+  const gold = new THREE.MeshStandardMaterial({ color: d.side, metalness: .42, roughness: .3 });
   if (d.plaque) {
-    const body = new THREE.BoxGeometry(1.42, 0.16, 0.92);
-    const mat = new THREE.MeshStandardMaterial({ color: 0xb6954d, metalness: .62, roughness: .3 });
-    const base = new THREE.Mesh(body, mat); base.castShadow = true; base.receiveShadow = true; group.add(base);
-    const face = new THREE.Mesh(new THREE.BoxGeometry(1.34, .018, .84), new THREE.MeshStandardMaterial({ map: labelTexture(d.label, true, d.color), roughness: .45 }));
-    face.position.y = .09; face.castShadow = true; group.add(face);
-  } else {
-    const radius = .48, height = .16;
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 64), new THREE.MeshStandardMaterial({ color: d.side, metalness: .15, roughness: .38 }));
+    const side = new THREE.MeshStandardMaterial({ color: d.side, metalness: .62, roughness: .27 });
+    const top = new THREE.MeshStandardMaterial({ map: faceTexture, metalness: .18, roughness: .4 });
+    const materials = [side, side, top, side, side, side];
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.62, .19, 1.08), materials);
     body.castShadow = true; body.receiveShadow = true; group.add(body);
-    const face = new THREE.Mesh(new THREE.CylinderGeometry(radius*.94, radius*.94, .018, 64), new THREE.MeshStandardMaterial({ map: labelTexture(d.label, false, d.color), roughness: .5 }));
-    face.position.y = height/2 + .009; face.castShadow = true; group.add(face);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius*.83,.018,8,64),new THREE.MeshStandardMaterial({color:0xe2c56f,metalness:.55,roughness:.3}));
-    ring.rotation.x=Math.PI/2; ring.position.y=height/2+.021; group.add(ring);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.55,.018,1.01), new THREE.MeshStandardMaterial({color:0xe1c16c,metalness:.7,roughness:.25}));
+    trim.position.y=.099; group.add(trim);
+    const inset = new THREE.Mesh(new THREE.BoxGeometry(1.43,.012,.89), top);
+    inset.position.y=.11; group.add(inset);
+  } else {
+    const radius=.66, height=.19;
+    const side = new THREE.MeshStandardMaterial({color:d.side,metalness:.22,roughness:.32});
+    const top = new THREE.MeshStandardMaterial({map:faceTexture,metalness:.12,roughness:.42});
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,height,96),[side,top,side]);
+    body.castShadow=true; body.receiveShadow=true; group.add(body);
+    // Real edge inserts around the chip circumference.
+    for(let i=0;i<12;i++){
+      const a=(i/12)*Math.PI*2;
+      const insert=new THREE.Mesh(new THREE.BoxGeometry(.15,.105,.045),new THREE.MeshStandardMaterial({color:d.edge,roughness:.42}));
+      insert.position.set(Math.sin(a)*(radius+.008),0,Math.cos(a)*(radius+.008));
+      insert.rotation.y=a;
+      insert.castShadow=true; group.add(insert);
+    }
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(radius*.91,.018,8,96),new THREE.MeshStandardMaterial({color:0xd9bd70,metalness:.62,roughness:.28}));
+    rim.rotation.x=Math.PI/2; rim.position.y=height/2+.006; group.add(rim);
   }
   return group;
 }
 
 export default function ChipScene({ counts, enabled }: Props) {
-  const host = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const root = host.current;
-    if (!root) return;
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#e9dfce');
-    const camera = new THREE.PerspectiveCamera(34, 1, .1, 100);
-    camera.position.set(0, 12.5, 18); camera.lookAt(0,0,0);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
-    renderer.domElement.style.width='100%'; renderer.domElement.style.height='100%'; renderer.domElement.style.display='block';
+  const host=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const root=host.current;
+    if(!root)return;
+    const scene=new THREE.Scene();
+    scene.background=new THREE.Color('#e9dfce');
+    const camera=new THREE.OrthographicCamera(-5,5,3,-3,.1,100);
+    camera.position.set(0,12,17); camera.lookAt(0,0,0);
+    const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace=THREE.SRGBColorSpace;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.35;
+    renderer.domElement.style.cssText='display:block;width:100%;height:100%';
     root.appendChild(renderer.domElement);
-    const ambient = new THREE.AmbientLight(0xffffff, 1.5); scene.add(ambient);
-    const key = new THREE.DirectionalLight(0xfff2d8, 3.1); key.position.set(-5,12,8); key.castShadow=true; scene.add(key);
-    const fill = new THREE.DirectionalLight(0xffffff,1.2); fill.position.set(7,8,-6); scene.add(fill);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(30,16),new THREE.MeshStandardMaterial({color:'#e9dfce',roughness:.94}));
-    ground.rotation.x=-Math.PI/2; ground.position.y=0; ground.receiveShadow=true; scene.add(ground);
-    const objects: THREE.Object3D[]=[];
-    const active=DENOMS.filter(d=>enabled.includes(d.value));
-    const maxStacks=Math.max(1,...active.map(d=>Math.ceil((counts[d.value]||0)/d.stackSize)));
-    const columns=Math.min(8,Math.max(3,Math.ceil(Math.sqrt(maxStacks*active.length))));
-    const spacingX=1.55, spacingZ=1.32;
-    active.forEach((d,di)=>{
-      const n=counts[d.value]||0, stacks=Math.floor(n/d.stackSize), loose=n%d.stackSize;
-      const total=stacks+loose;
-      for(let i=0;i<total;i++){
-        const isStack=i<stacks, pieces=isStack?d.stackSize:1;
-        const group=new THREE.Group();
-        for(let j=0;j<pieces;j++){
-          const chip=makeChip(d);
-          chip.position.y=.085+j*(d.plaque?.105:.135);
-          chip.rotation.y=(i%3)*.07;
-          group.add(chip);
-        }
-        const global=di*maxStacks+i;
-        const col=global%columns, row=Math.floor(global/columns);
-        const rows=Math.ceil(active.length*maxStacks/columns);
-        const x=(col-(columns-1)/2)*spacingX;
-        const z=(row-(rows-1)/2)*spacingZ + (di%2)*.18;
-        group.position.set(x,0,z);
-        group.rotation.y=((i+di)%2?.12:-.1);
-        group.rotation.x=(i%3-1)*.035;
-        scene.add(group); objects.push(group);
-      }
+
+    scene.add(new THREE.HemisphereLight(0xfff8eb,0x8d7960,2.0));
+    const key=new THREE.DirectionalLight(0xfff2d8,3.2);
+    key.position.set(-5,11,8); key.castShadow=true; key.shadow.mapSize.set(2048,2048);
+    key.shadow.camera.left=-18; key.shadow.camera.right=18; key.shadow.camera.top=18; key.shadow.camera.bottom=-18;
+    key.shadow.bias=-.00025; scene.add(key);
+    const fill=new THREE.DirectionalLight(0xffffff,1.25); fill.position.set(7,7,-6); scene.add(fill);
+
+    const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:'#e9dfce',roughness:.96}));
+    ground.rotation.x=-Math.PI/2; ground.position.y=-.105; ground.receiveShadow=true; scene.add(ground);
+
+    const items:{d:Denom;stack:number;loose:boolean;seed:number}[]=[];
+    DENOMS.filter(d=>enabled.includes(d.value)).forEach((d,di)=>{
+      const n=counts[d.value]||0;
+      const full=Math.floor(n/d.stackSize), loose=n%d.stackSize;
+      for(let i=0;i<full;i++)items.push({d,stack:d.stackSize,loose:false,seed:di*97+i});
+      for(let i=0;i<loose;i++)items.push({d,stack:1,loose:true,seed:di*97+full+i+31});
     });
+
+    // Pack objects into a compact, mixed tabletop layout instead of four denomination rows.
+    const columns=Math.min(6,Math.max(3,Math.ceil(Math.sqrt(items.length*1.35))));
+    const rows=Math.ceil(items.length/columns);
+    const cellX=1.92, cellZ=1.72;
+    const offset=(items.length%2)*.11;
+    items.forEach((item,index)=>{
+      const group=new THREE.Group();
+      for(let j=0;j<item.stack;j++){
+        const chip=makeChip(item.d);
+        chip.position.y=(item.d.plaque?.105:.105)+j*(item.d.plaque?.145:.19);
+        chip.rotation.y=(item.seed%5)*.045;
+        group.add(chip);
+      }
+      const col=index%columns, row=Math.floor(index/columns);
+      const x=(col-(columns-1)/2)*cellX + (row%2)*.22;
+      const z=(row-(rows-1)/2)*cellZ+offset;
+      group.position.set(x,0,z);
+      group.rotation.y=((item.seed%3)-1)*.12;
+      group.rotation.x=((item.seed%3)-1)*.025;
+      scene.add(group);
+    });
+
     const resize=()=>{
-      const w=root.clientWidth||320, h=root.clientHeight||220;
+      const w=Math.max(root.clientWidth,320), h=Math.max(root.clientHeight,260);
       renderer.setSize(w,h,false);
-      camera.aspect=w/h; camera.fov=34; camera.position.set(0,Math.max(11, w/h*4.4),18); camera.lookAt(0,.1,0);
-      camera.updateProjectionMatrix();
+      const aspect=w/h;
+      const contentW=Math.max(columns*cellX+1.8,6.4);
+      const contentH=Math.max(rows*cellZ+1.8,4.0);
+      const viewH=Math.max(contentH,contentW/aspect)*1.12;
+      camera.left=-viewH*aspect/2; camera.right=viewH*aspect/2;
+      camera.top=viewH/2; camera.bottom=-viewH/2;
+      camera.position.set(0,Math.max(10,viewH*1.35),Math.max(12,viewH*1.55));
+      camera.lookAt(0,.15,0); camera.updateProjectionMatrix();
       renderer.render(scene,camera);
     };
     const observer=new ResizeObserver(resize); observer.observe(root); resize();
     let frame=0;
     const animate=()=>{renderer.render(scene,camera);frame=requestAnimationFrame(animate);};
     frame=requestAnimationFrame(animate);
-    return ()=>{cancelAnimationFrame(frame);observer.disconnect();objects.forEach(o=>{scene.remove(o);o.traverse(v=>{if(v instanceof THREE.Mesh){v.geometry.dispose();const m=v.material;if(Array.isArray(m))m.forEach(x=>x.dispose());else m.dispose();}})});renderer.dispose();renderer.domElement.remove();};
+    return ()=>{
+      cancelAnimationFrame(frame); observer.disconnect();
+      scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const m=o.material;if(Array.isArray(m))m.forEach(x=>{x.map?.dispose();x.dispose()});else{m.map?.dispose();m.dispose()}}});
+      renderer.dispose(); renderer.domElement.remove();
+    };
   },[counts,enabled]);
-  return <div ref={host} className="dealer-three-scene" role="img" aria-label="立體籌碼配置" />;
+  return <div ref={host} className="dealer-three-scene" role="img" aria-label="立體籌碼配置"/>;
 }
