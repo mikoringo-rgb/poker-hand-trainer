@@ -222,16 +222,37 @@ export default function ChipScene({ counts, enabled }: Props) {
       });
       if(bounds.isEmpty()) return;
       const center=bounds.getCenter(new THREE.Vector3());
-      const sphere=bounds.getBoundingSphere(new THREE.Sphere());
-      const fitPadding=1.12;
-      const viewH=Math.max(2.4,(sphere.radius*2*fitPadding)/Math.min(1,aspect));
+      const direction=new THREE.Vector3(.22,.62,1).normalize();
+
+      // Keep the viewing angle fixed, then measure the arrangement in the
+      // camera's actual screen plane. A bounding sphere wastes substantial
+      // space for a wide, shallow chip layout, especially on portrait phones.
+      camera.position.copy(center).addScaledVector(direction,30);
+      camera.lookAt(center);
+      camera.updateMatrixWorld(true);
+      camera.updateProjectionMatrix();
+      const inverseCamera=camera.matrixWorldInverse;
+      const min=new THREE.Vector2(Infinity,Infinity);
+      const max=new THREE.Vector2(-Infinity,-Infinity);
+      for(let xi=0;xi<2;xi++) for(let yi=0;yi<2;yi++) for(let zi=0;zi<2;zi++){
+        const corner=new THREE.Vector3(
+          xi ? bounds.max.x : bounds.min.x,
+          yi ? bounds.max.y : bounds.min.y,
+          zi ? bounds.max.z : bounds.min.z
+        ).applyMatrix4(inverseCamera);
+        min.x=Math.min(min.x,corner.x); max.x=Math.max(max.x,corner.x);
+        min.y=Math.min(min.y,corner.y); max.y=Math.max(max.y,corner.y);
+      }
+      const contentW=Math.max(.1,max.x-min.x);
+      const contentH=Math.max(.1,max.y-min.y);
+      // Fill roughly 88% of the available viewport while preserving a
+      // small safety margin for shadows and edge chips.
+      const fill=1.14;
+      const viewH=Math.max(contentH,contentW/aspect)*fill;
       camera.left=-viewH*aspect/2;
       camera.right=viewH*aspect/2;
       camera.top=viewH/2;
       camera.bottom=-viewH/2;
-      const direction=new THREE.Vector3(.22,.62,1).normalize();
-      camera.position.copy(center).addScaledVector(direction,viewH*1.65);
-      camera.lookAt(center);
       camera.updateProjectionMatrix();
       renderer.render(scene,camera);
     };
