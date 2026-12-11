@@ -3,509 +3,221 @@ import * as THREE from 'three';
 
 type Denomination = 500000 | 100000 | 25000 | 5000;
 type Props = { counts: Record<Denomination, number>; enabled: number[] };
-type Denom = {
-  value: Denomination;
-  label: string;
-  face: number;
-  side: number;
-  edge: number;
-  plaque?: boolean;
-};
-
+type Denom = { value: Denomination; label: string; face: number; side: number; plaque?: boolean };
 const DENOMS: Denom[] = [
-  { value: 500000, label: '500K', face: 0x4a1740, side: 0xb7964d, edge: 0xe7cf8b, plaque: true },
-  { value: 100000, label: '100K', face: 0x17191d, side: 0x292b30, edge: 0xf2eee5 },
-  { value: 25000, label: '25K', face: 0xb91f2c, side: 0x941824, edge: 0xf2eee5 },
-  { value: 5000, label: '5K', face: 0x24658e, side: 0x194d70, edge: 0xf2eee5 },
+  { value: 500000, label: '500K', face: 0x4a1740, side: 0xb7964d, plaque: true },
+  { value: 100000, label: '100K', face: 0x17191d, side: 0x292b30 },
+  { value: 25000, label: '25K', face: 0xc51f32, side: 0x941824 },
+  { value: 5000, label: '5K', face: 0x2585b5, side: 0x174d70 },
 ];
+type Stack = { denom: Denom; size: 20 | 10 | 4 };
+type Layout = { denom: Denom; stacks: Stack[]; spread: number };
 
-type StackUnit = { denomination: Denom; size: 20 | 10 | 4 };
-export type DenominationLayout = {
-  denomination: Denom;
-  stacks: StackUnit[];
-  spread: number;
-};
-
-/**
- * Dealer counting breakdown:
- * - 500K / 25K / 5K: 20-chip big stack, then 4-chip small stacks, then spread.
- * - 100K: 20-chip big stack, then 10-chip medium stacks, then spread.
- */
-export function decomposeDenomination(d: Denom, count: number): DenominationLayout {
-  let remaining = Math.max(0, Math.floor(count));
-  const stacks: StackUnit[] = [];
+export function decomposeDenomination(denom: Denom, rawCount: number): Layout {
+  let left = Math.max(0, Math.floor(rawCount));
+  const stacks: Stack[] = [];
   const take = (size: 20 | 10 | 4) => {
-    while (remaining >= size) {
-      stacks.push({ denomination: d, size });
-      remaining -= size;
-    }
+    while (left >= size) { stacks.push({ denom, size }); left -= size; }
   };
-
-  take(20);
-  if (d.value === 100000) {
-    take(10);
-  } else {
-    take(4);
+  if (denom.plaque) take(4);
+  else {
+    take(20);
+    if (denom.value === 100000) take(10);
+    else take(4);
   }
-
-  const layout = { denomination: d, stacks, spread: remaining };
-  const represented = stacks.reduce((sum, unit) => sum + unit.size, 0) + layout.spread;
-  if (represented !== Math.max(0, Math.floor(count))) {
-    throw new Error(`Chip layout mismatch for ${d.label}: expected ${count}, represented ${represented}`);
-  }
-  return layout;
+  const represented = stacks.reduce((n, s) => n + s.size, 0) + left;
+  if (represented !== Math.floor(rawCount)) throw new Error('Chip decomposition lost chips');
+  return { denom, stacks, spread: left };
 }
 
-/** Checks every supported amount so a layout regression cannot silently lose chips. */
 export function verifyChipLayouts(): true {
-  for (const denomination of DENOMS) {
-    for (let count = 0; count <= 80; count++) {
-      const layout = decomposeDenomination(denomination, count);
-      const represented = layout.stacks.reduce((sum, unit) => sum + unit.size, 0) + layout.spread;
-      if (represented !== count) {
-        throw new Error(`Count conservation failed: ${denomination.label} ${count}`);
-      }
-      const allowed = denomination.value === 100000 ? [20, 10] : [20, 4];
-      if (layout.stacks.some((unit) => !allowed.includes(unit.size))) {
-        throw new Error(`Invalid stack size: ${denomination.label} ${count}`);
-      }
-      if (denomination.value === 100000 && layout.spread >= 10) {
-        throw new Error(`100K spread must remain below 10 chips: ${count}`);
-      }
-      if (denomination.value !== 100000 && layout.spread >= 4) {
-        throw new Error(`Small-stack denomination spread must remain below 4 chips: ${count}`);
-      }
-    }
+  for (const d of DENOMS) for (let n = 0; n <= 80; n++) {
+    const x = decomposeDenomination(d, n);
+    if (x.stacks.reduce((s, v) => s + v.size, 0) + x.spread !== n) throw new Error(`Count mismatch ${d.label} ${n}`);
+    const allowed = d.plaque ? [4] : d.value === 100000 ? [20, 10] : [20, 4];
+    if (x.stacks.some(v => !allowed.includes(v.size))) throw new Error(`Invalid stack size ${d.label}`);
+    if (x.spread >= (d.plaque ? 4 : d.value === 100000 ? 10 : 4)) throw new Error(`Invalid loose remainder ${d.label}`);
   }
   return true;
 }
 
-type ChipFactory = {
-  make: (denomination: Denom) => THREE.Group;
-  dispose: () => void;
-};
-
-function createChipFactory(): ChipFactory {
-  const textures = new Map<number, THREE.CanvasTexture>();
-  const materials = new Map<string, THREE.Material>();
+type Factory = { make: (d: Denom) => THREE.Group; dispose: () => void };
+function makeFactory(): Factory {
   const geometries: THREE.BufferGeometry[] = [];
-
-  const material = (key: string, create: () => THREE.Material) => {
-    let value = materials.get(key);
-    if (!value) {
-      value = create();
-      materials.set(key, value);
-    }
-    return value;
+  const materials = new Map<string, THREE.Material>();
+  const textures = new Map<number, THREE.CanvasTexture>();
+  const mat = (key: string, create: () => THREE.Material) => {
+    if (!materials.has(key)) materials.set(key, create());
+    return materials.get(key)!;
   };
-
-  const textureFor = (d: Denom) => {
-    let texture = textures.get(d.value);
-    if (texture) return texture;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = d.plaque ? 800 : 512;
-    canvas.height = d.plaque ? 500 : 512;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Unable to create chip face texture');
-
+  const texture = (d: Denom) => {
+    if (textures.has(d.value)) return textures.get(d.value)!;
+    const c = document.createElement('canvas'); c.width = 768; c.height = 768;
+    const g = c.getContext('2d')!;
     if (d.plaque) {
-      ctx.fillStyle = '#4a1740';
-      ctx.fillRect(0, 0, 800, 500);
-      ctx.strokeStyle = '#d9bd70';
-      ctx.lineWidth = 22;
-      ctx.strokeRect(12, 12, 776, 476);
-      ctx.strokeStyle = '#f3df9c';
-      ctx.lineWidth = 5;
-      ctx.strokeRect(36, 36, 728, 428);
-      ctx.fillStyle = '#f3d77e';
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 66px Georgia';
-      ctx.fillText('♠', 400, 178);
-      ctx.font = 'bold 112px Georgia';
-      ctx.fillText('500K', 400, 335);
+      g.fillStyle = '#4a1740'; g.fillRect(0,0,768,768);
+      g.strokeStyle = '#e0c477'; g.lineWidth = 26; g.strokeRect(12,12,744,744);
+      g.strokeStyle = '#f6e4ad'; g.lineWidth = 7; g.strokeRect(42,42,684,684);
+      g.textAlign = 'center'; g.fillStyle = '#f3d88b';
+      g.font = 'bold 88px Georgia'; g.fillText('♠',384,270);
+      g.font = 'bold 150px Georgia'; g.fillText('500K',384,490);
     } else {
-      ctx.fillStyle = '#f4efe3';
-      ctx.beginPath();
-      ctx.arc(256, 256, 250, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#d7b95f';
-      ctx.beginPath();
-      ctx.arc(256, 256, 226, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#' + d.face.toString(16).padStart(6, '0');
-      ctx.beginPath();
-      ctx.arc(256, 256, 207, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#f0d98d';
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.arc(256, 256, 177, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 86px Arial';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(d.label, 256, 260);
+      const color = '#' + d.face.toString(16).padStart(6,'0');
+      g.fillStyle = '#f3e8c7'; g.beginPath(); g.arc(384,384,378,0,Math.PI*2); g.fill();
+      g.fillStyle = '#c7a957'; g.beginPath(); g.arc(384,384,352,0,Math.PI*2); g.fill();
+      g.fillStyle = color; g.beginPath(); g.arc(384,384,326,0,Math.PI*2); g.fill();
+      g.strokeStyle = '#f8e5a5'; g.lineWidth = 12; g.beginPath(); g.arc(384,384,286,0,Math.PI*2); g.stroke();
+      g.strokeStyle = '#fff4d3'; g.lineWidth = 5; g.beginPath(); g.arc(384,384,260,0,Math.PI*2); g.stroke();
+      g.fillStyle = '#fff8e9'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'bold 112px Arial'; g.fillText(d.label,384,390);
     }
-
-    texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 8;
-    textures.set(d.value, texture);
-    return texture;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    textures.set(d.value,t); return t;
   };
-
-  const roundBody = new THREE.CylinderGeometry(.66, .66, .12, 96);
-  const edgeMark = new THREE.BoxGeometry(.15, .104, .052);
-  const roundRim = new THREE.TorusGeometry(.66 * .91, .018, 8, 96);
-  const plaqueBody = new THREE.BoxGeometry(1.48, .105, .934);
-  const plaqueTrim = new THREE.BoxGeometry(1.43, .012, .884);
-  const plaqueInset = new THREE.BoxGeometry(1.34, .009, .794);
-  geometries.push(roundBody, edgeMark, roundRim, plaqueBody, plaqueTrim, plaqueInset);
 
   const make = (d: Denom) => {
     const group = new THREE.Group();
-    const faceTexture = textureFor(d);
-
     if (d.plaque) {
-      const side = material('plaque-side', () => new THREE.MeshStandardMaterial({
-        color: d.side, metalness: .55, roughness: .3,
-      }));
-      const top = material('plaque-face', () => new THREE.MeshStandardMaterial({
-        map: faceTexture, metalness: .12, roughness: .42,
-      }));
-      const body = new THREE.Mesh(plaqueBody, [side, side, top, side, side, side]);
-      body.castShadow = true;
-      body.receiveShadow = true;
-      group.add(body);
-
-      const trim = new THREE.Mesh(plaqueTrim, material('plaque-trim', () =>
-        new THREE.MeshStandardMaterial({ color: 0xe1c16c, metalness: .65, roughness: .28 })
-      ));
-      trim.position.y = .055;
-      group.add(trim);
-
-      const inset = new THREE.Mesh(plaqueInset, top);
-      inset.position.y = .061;
-      group.add(inset);
+      const bodyGeo = new THREE.BoxGeometry(1.42,.105,.91); geometries.push(bodyGeo);
+      const bodyMat = mat('plaque-gold',() => new THREE.MeshStandardMaterial({color:d.side,metalness:.72,roughness:.27}));
+      const body = new THREE.Mesh(bodyGeo,bodyMat); body.castShadow = true; group.add(body);
+      const faceGeo = new THREE.PlaneGeometry(1.30,.79); geometries.push(faceGeo);
+      const face = new THREE.Mesh(faceGeo,mat('plaque-face',() => new THREE.MeshStandardMaterial({map:texture(d),roughness:.34,metalness:.18})));
+      face.rotation.x = -Math.PI/2; face.position.y=.054; group.add(face);
+      const rimGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.36,.012,.85)); geometries.push(rimGeo);
+      const rim = new THREE.LineSegments(rimGeo,new THREE.LineBasicMaterial({color:0xf0d58a})); rim.position.y=.06; group.add(rim);
     } else {
-      const side = material(`side-${d.value}`, () => new THREE.MeshStandardMaterial({
-        color: d.side, metalness: .18, roughness: .36,
-      }));
-      const top = material(`face-${d.value}`, () => new THREE.MeshStandardMaterial({
-        map: faceTexture, metalness: .08, roughness: .45,
-      }));
-      const body = new THREE.Mesh(roundBody, [side, top, side]);
-      body.castShadow = true;
-      body.receiveShadow = true;
-      group.add(body);
-
-      const insertMaterial = material(`edge-${d.value}`, () =>
-        new THREE.MeshStandardMaterial({ color: d.edge, roughness: .42 })
-      );
-      // Discrete edge spots are the visual count marks, not a continuous stripe.
-      for (let i = 0; i < 12; i++) {
-        const angle = (i / 12) * Math.PI * 2;
-        const insert = new THREE.Mesh(edgeMark, insertMaterial);
-        insert.position.set(Math.sin(angle) * .668, 0, Math.cos(angle) * .668);
-        insert.rotation.y = angle;
-        insert.castShadow = true;
-        group.add(insert);
+      const bodyGeo = new THREE.CylinderGeometry(.64,.64,.115,96,1,false); geometries.push(bodyGeo);
+      const bodyMat = mat(`body-${d.value}`,() => new THREE.MeshStandardMaterial({color:d.side,roughness:.34,metalness:.2}));
+      const faceMat = mat(`face-${d.value}`,() => new THREE.MeshStandardMaterial({map:texture(d),roughness:.38,metalness:.12}));
+      const body = new THREE.Mesh(bodyGeo,[bodyMat,faceMat,bodyMat]); body.castShadow = true; group.add(body);
+      // Individual edge inserts are spaced around the circumference, with a visible sidewall between them.
+      const insertGeo = new THREE.BoxGeometry(.105,.105,.045); geometries.push(insertGeo);
+      const insertMat = mat(`insert-${d.value}`,() => new THREE.MeshStandardMaterial({color:0xf5ead0,roughness:.38}));
+      for (let i=0;i<16;i++) {
+        const a = i*Math.PI*2/16; const mark = new THREE.Mesh(insertGeo,insertMat);
+        mark.position.set(Math.sin(a)*.644,0,Math.cos(a)*.644); mark.rotation.y=a; group.add(mark);
       }
-
-      const rim = new THREE.Mesh(roundRim, material(`rim-${d.value}`, () =>
-        new THREE.MeshStandardMaterial({ color: 0xd9bd70, metalness: .55, roughness: .32 })
-      ));
-      rim.rotation.x = Math.PI / 2;
-      rim.position.y = .066;
-      group.add(rim);
+      const ringGeo = new THREE.TorusGeometry(.575,.014,8,96); geometries.push(ringGeo);
+      const ringMat = mat('gold-ring',() => new THREE.MeshStandardMaterial({color:0xe4c477,metalness:.68,roughness:.25}));
+      const ring = new THREE.Mesh(ringGeo,ringMat); ring.rotation.x=-Math.PI/2; ring.position.y=.059; group.add(ring);
     }
     return group;
   };
-
-  return {
-    make,
-    dispose: () => {
-      geometries.forEach((geometry) => geometry.dispose());
-      materials.forEach((item) => {
-        const map = (item as THREE.MeshStandardMaterial).map;
-        map?.dispose();
-        item.dispose();
-      });
-      textures.forEach((texture) => texture.dispose());
-    },
-  };
+  return { make, dispose: () => {
+    geometries.forEach(g=>g.dispose()); materials.forEach(m=>m.dispose()); textures.forEach(t=>t.dispose());
+  }};
 }
 
-function addStack(
-  scene: THREE.Scene,
-  factory: ChipFactory,
-  unit: StackUnit,
-  x: number,
-  z: number
-) {
-  const group = new THREE.Group();
-  const isPlaque = !!unit.denomination.plaque;
-  const thickness = isPlaque ? .105 : .12;
-  const gap = isPlaque ? .012 : .008;
-
-  for (let layer = 0; layer < unit.size; layer++) {
-    const chip = factory.make(unit.denomination);
-    chip.position.y = thickness / 2 + layer * (thickness + gap);
-    if (!isPlaque) {
-      // Alternate the edge inserts between layers so the chip count stays legible.
-      chip.rotation.y = (layer % 2) * Math.PI / 12;
-    }
-    group.add(chip);
+function addStack(scene: THREE.Scene, factory: Factory, stack: Stack, x: number, z: number) {
+  const g = new THREE.Group(); const plaque = !!stack.denom.plaque;
+  const thickness = plaque ? .105 : .115;
+  for (let i=0;i<stack.size;i++) {
+    const chip = factory.make(stack.denom);
+    chip.position.y = thickness/2 + i*(thickness+.009);
+    if (!plaque) chip.rotation.y = (i%2)*Math.PI/16;
+    g.add(chip);
   }
-  group.position.set(x, -.105, z);
-  scene.add(group);
+  g.position.set(x,-.105,z); scene.add(g);
 }
 
-function addSpread(
-  scene: THREE.Scene,
-  factory: ChipFactory,
-  denomination: Denom,
-  count: number,
-  startZ: number
-) {
-  if (count <= 0) return { rows: 0, depth: 0 };
-
-  const isPlaque = !!denomination.plaque;
-  const maxPerRow = 5;
-  // The pitch leaves a real overlap but keeps the denomination centers visible.
-  const pitch = isPlaque ? 1.12 : .86;
-  const rowPitch = isPlaque ? .92 : .94;
-  const rows = Math.ceil(count / maxPerRow);
-
-  for (let row = 0; row < rows; row++) {
-    const inRow = Math.min(maxPerRow, count - row * maxPerRow);
-    const stagger = row % 2 ? pitch * .48 : 0;
-    const rowWidth = (inRow - 1) * pitch;
-    const startX = -rowWidth / 2 - stagger / 2;
-
-    for (let column = 0; column < inRow; column++) {
-      const ordinal = row * maxPerRow + column;
-      const chip = factory.make(denomination);
-      const heightStep = (ordinal % 4) * .012;
-      const angle = ordinal % 3;
-      chip.position.set(startX + stagger + column * pitch, -.045 + heightStep, startZ + row * rowPitch);
-      chip.rotation.set(
-        angle === 0 ? -.025 : angle === 1 ? .018 : .008,
-        (ordinal % 2 ? -.018 : .018),
-        ordinal % 2 ? -.035 : .035
-      );
+function addSpread(scene: THREE.Scene, factory: Factory, d: Denom, count: number, z0: number) {
+  // Loose chips are arranged in visual packets of four: offset, half-overlapped,
+  // with alternating small elevation so the side inserts remain visible.
+  const packetSize = 4, maxPerRow = 5, pitch = .72, rowPitch = 1.02;
+  const packets = Math.ceil(count/packetSize);
+  const packetPositions: {x:number;z:number;members:number}[] = [];
+  for (let p=0;p<packets;p++) {
+    const row = Math.floor(p/maxPerRow), col = p%maxPerRow;
+    const rowCount = Math.min(maxPerRow,packets-row*maxPerRow);
+    packetPositions.push({x:(col-(rowCount-1)/2)*2.65+(row%2?1.15:0),z:z0+row*rowPitch,members:Math.min(4,count-p*4)});
+  }
+  packetPositions.forEach(packet => {
+    for (let i=0;i<packet.members;i++) {
+      const chip = factory.make(d);
+      // Each successive chip shifts by half a diameter, like a real loose spread.
+      chip.position.set(packet.x+(i-1.5)*pitch,-.045+i*.018,packet.z+(i%2)*.15);
+      chip.rotation.set((i%2?-.025:.018),(i%2?-.035:.025),(i%2?-.055:.035));
       scene.add(chip);
     }
-  }
-
-  return { rows, depth: (rows - 1) * rowPitch + (isPlaque ? .92 : 1.05) };
+  });
+  const rows = Math.ceil(packets/maxPerRow);
+  return {rows,depth:Math.max(0,rows-1)*rowPitch+1.05};
 }
 
-function buildStackRows(layouts: DenominationLayout[], mobile: boolean) {
-  const maxRowWidth = mobile ? 7.25 : 12.5;
-  const rows: { items: { unit: StackUnit; width: number; gapBefore: number }[]; width: number }[] = [];
-  let row: { unit: StackUnit; width: number; gapBefore: number }[] = [];
-  let rowWidth = 0;
-  let previousDenomination: Denomination | null = null;
-
-  for (const layout of layouts) {
-    for (const unit of layout.stacks) {
-      const width = unit.denomination.plaque ? 1.58 : 1.45;
-      let gapBefore = row.length === 0
-        ? 0
-        : previousDenomination === unit.denomination.value ? .12 : .34;
-
-      if (row.length && rowWidth + gapBefore + width > maxRowWidth) {
-        rows.push({ items: row, width: rowWidth });
-        row = [];
-        rowWidth = 0;
-        gapBefore = 0;
-      }
-
-      row.push({ unit, width, gapBefore });
-      rowWidth += gapBefore + width;
-      previousDenomination = unit.denomination.value;
-    }
+function stackRows(layouts: Layout[], mobile: boolean) {
+  const maxWidth = mobile?7.4:12.5;
+  const rows: {items:{stack:Stack;width:number;gap:number}[];width:number}[]=[];
+  let items:{stack:Stack;width:number;gap:number}[]=[]; let width=0; let previous:Denomination|null=null;
+  for (const l of layouts) for (const stack of l.stacks) {
+    const w = stack.denom.plaque?1.52:1.38;
+    let gap = items.length?(previous===stack.denom.value?.18:.48):0;
+    if(items.length && width+gap+w>maxWidth){rows.push({items,width});items=[];width=0;gap=0;}
+    items.push({stack,width:w,gap});width+=gap+w;previous=stack.denom.value;
   }
-  if (row.length) rows.push({ items: row, width: rowWidth });
-
+  if(items.length) rows.push({items,width});
   return rows;
 }
 
-export default function ChipScene({ counts, enabled }: Props) {
-  const host = useRef<HTMLDivElement>(null);
+export default function ChipScene({counts,enabled}:Props) {
+  const host=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const root=host.current;if(!root)return;
+    const layouts=DENOMS.filter(d=>enabled.includes(d.value)).map(d=>decomposeDenomination(d,counts[d.value]||0));
+    layouts.forEach(l=>{
+      const actual=l.stacks.reduce((s,v)=>s+v.size,0)+l.spread;
+      if(actual!==(counts[l.denom.value]||0)) throw new Error(`Displayed chip count mismatch: ${l.denom.label}`);
+    });
+    if(import.meta.env.DEV) verifyChipLayouts();
 
-  useEffect(() => {
-    const root = host.current;
-    if (!root) return;
+    const scene=new THREE.Scene();scene.background=new THREE.Color('#eeeae3');
+    const camera=new THREE.OrthographicCamera(-5,5,3,-3,.1,150);
+    const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+    renderer.domElement.style.cssText='display:block;width:100%;height:100%';root.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xfff8ed,0x81745f,2.1));
+    const key=new THREE.DirectionalLight(0xfff2d9,3.1);key.position.set(-5,12,8);key.castShadow=true;
+    key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-18;key.shadow.camera.right=18;
+    key.shadow.camera.top=18;key.shadow.camera.bottom=-18;key.shadow.bias=-.0002;scene.add(key);
+    const fill=new THREE.DirectionalLight(0xffffff,1.25);fill.position.set(7,7,-6);scene.add(fill);
+    const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:'#eeeae3',roughness:.97}));
+    ground.rotation.x=-Math.PI/2;ground.position.y=-.105;ground.receiveShadow=true;scene.add(ground);
+    const factory=makeFactory();const mobile=root.clientWidth<560;
+    // All large and small stacks share the upper stack zone, grouped by denomination.
+    const rows=stackRows(layouts,mobile), stackRowGap=1.68;
+    rows.forEach((r,ri)=>{let x=-r.width/2;const z=-1.65-ri*stackRowGap;r.items.forEach(it=>{x+=it.gap;addStack(scene,factory,it.stack,x+it.width/2,z);x+=it.width;});});
+    // Loose packets always occupy the lower zone, in separate denomination bands.
+    let spreadZ=1.2,totalSpreadRows=0;
+    layouts.forEach(l=>{if(!l.spread)return;const r=addSpread(scene,factory,l.denom,l.spread,spreadZ);totalSpreadRows+=r.rows;spreadZ+=r.depth+.42;});
+    const stackDepth=rows.length?2.4+(rows.length-1)*stackRowGap:0;
+    const spreadDepth=totalSpreadRows?1.8+totalSpreadRows*1.02+Math.max(0,layouts.filter(l=>l.spread>0).length-1)*.42:0;
+    const worldDepth=stackDepth+spreadDepth;
+    const height=Math.max(390,Math.min(1000,360+Math.max(0,worldDepth-5)*48));
+    root.style.height=`${Math.round(height)}px`;root.style.minHeight='0';
 
-    const layouts = DENOMS
-      .filter((denomination) => enabled.includes(denomination.value))
-      .map((denomination) => decomposeDenomination(denomination, counts[denomination.value] || 0));
-
-    // Runtime guard: every visible stack + spread chip must equal the question count.
-    layouts.forEach((layout) => {
-      const represented = layout.stacks.reduce((sum, stack) => sum + stack.size, 0) + layout.spread;
-      const expected = counts[layout.denomination.value] || 0;
-      if (represented !== expected) {
-        throw new Error(`Visible chip count mismatch for ${layout.denomination.label}: ${expected} vs ${represented}`);
+    const resize=()=>{
+      const w=Math.max(root.clientWidth,320),h=Math.max(root.clientHeight,280);renderer.setSize(w,h,false);
+      const aspect=w/h;scene.updateMatrixWorld(true);const bounds=new THREE.Box3();
+      scene.traverse(o=>{if(o instanceof THREE.Mesh&&o!==ground)bounds.expandByObject(o);});
+      if(bounds.isEmpty())return;
+      const center=bounds.getCenter(new THREE.Vector3());const direction=new THREE.Vector3(.14,.88,1).normalize();
+      camera.position.copy(center).addScaledVector(direction,38);camera.lookAt(center);camera.updateMatrixWorld(true);
+      const min=new THREE.Vector2(Infinity,Infinity),max=new THREE.Vector2(-Infinity,-Infinity);
+      for(let x=0;x<2;x++)for(let y=0;y<2;y++)for(let z=0;z<2;z++){
+        const p=new THREE.Vector3(x?bounds.max.x:bounds.min.x,y?bounds.max.y:bounds.min.y,z?bounds.max.z:bounds.min.z).applyMatrix4(camera.matrixWorldInverse);
+        min.x=Math.min(min.x,p.x);max.x=Math.max(max.x,p.x);min.y=Math.min(min.y,p.y);max.y=Math.max(max.y,p.y);
       }
-    });
-
-    if (import.meta.env.DEV) verifyChipLayouts();
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#e9dfce');
-    const camera = new THREE.OrthographicCamera(-5, 5, 3, -3, .1, 120);
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: false,
-      powerPreference: 'high-performance',
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
-    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
-    root.appendChild(renderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0xfff8eb, 0x8d7960, 2.0));
-    const key = new THREE.DirectionalLight(0xfff2d8, 3.0);
-    key.position.set(-5, 11, 8);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    key.shadow.camera.left = -18;
-    key.shadow.camera.right = 18;
-    key.shadow.camera.top = 18;
-    key.shadow.camera.bottom = -18;
-    key.shadow.bias = -.00025;
-    scene.add(key);
-
-    const fillLight = new THREE.DirectionalLight(0xffffff, 1.2);
-    fillLight.position.set(7, 7, -6);
-    scene.add(fillLight);
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(80, 80),
-      new THREE.MeshStandardMaterial({ color: '#e9dfce', roughness: .96 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -.105;
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    const factory = createChipFactory();
-
-    // 1) ALL stacks are packed together in the upper area.
-    const mobile = root.clientWidth < 560;
-    const stackRows = buildStackRows(layouts, mobile);
-    const stackRowDepth = 1.62;
-    stackRows.forEach((stackRow, rowIndex) => {
-      let x = -stackRow.width / 2;
-      const z = -1.75 - rowIndex * stackRowDepth;
-      stackRow.items.forEach((item) => {
-        x += item.gapBefore;
-        addStack(scene, factory, item.unit, x + item.width / 2, z);
-        x += item.width;
-      });
-    });
-
-    // 2) ALL spread chips are packed below the stack area, grouped by face value.
-    let spreadZ = 1.15;
-    let totalSpreadRows = 0;
-    layouts.forEach((layout) => {
-      if (layout.spread <= 0) return;
-      const spread = addSpread(scene, factory, layout.denomination, layout.spread, spreadZ);
-      totalSpreadRows += spread.rows;
-      spreadZ += spread.depth + .38; // visible gap between denominations
-    });
-
-    // Let the table viewport grow with the number of occupied rows. This keeps
-    // each chip large instead of shrinking the same fixed-height canvas.
-    const depthEstimate =
-      Math.max(0, stackRows.length - 1) * stackRowDepth +
-      (stackRows.length ? 2.7 : 0) +
-      (totalSpreadRows ? 1.8 + totalSpreadRows * .94 + Math.max(0, layouts.filter((item) => item.spread > 0).length - 1) * .38 : 0);
-    const viewportHeight = Math.max(340, Math.min(680, 340 + Math.max(0, depthEstimate - 5.2) * 35));
-    root.style.height = `${Math.round(viewportHeight)}px`;
-    root.style.minHeight = '0';
-
-    const resize = () => {
-      const width = Math.max(root.clientWidth, 320);
-      const height = Math.max(root.clientHeight, 280);
-      renderer.setSize(width, height, false);
-      const aspect = width / height;
-
-      scene.updateMatrixWorld(true);
-      const bounds = new THREE.Box3();
-      scene.traverse((object) => {
-        if (object instanceof THREE.Mesh && object !== ground) bounds.expandByObject(object);
-      });
-      if (bounds.isEmpty()) return;
-
-      const center = bounds.getCenter(new THREE.Vector3());
-      const direction = new THREE.Vector3(.18, .84, 1).normalize();
-      camera.position.copy(center).addScaledVector(direction, 35);
-      camera.lookAt(center);
-      camera.updateMatrixWorld(true);
-
-      const min = new THREE.Vector2(Infinity, Infinity);
-      const max = new THREE.Vector2(-Infinity, -Infinity);
-      for (let xi = 0; xi < 2; xi++) {
-        for (let yi = 0; yi < 2; yi++) {
-          for (let zi = 0; zi < 2; zi++) {
-            const corner = new THREE.Vector3(
-              xi ? bounds.max.x : bounds.min.x,
-              yi ? bounds.max.y : bounds.min.y,
-              zi ? bounds.max.z : bounds.min.z
-            ).applyMatrix4(camera.matrixWorldInverse);
-            min.x = Math.min(min.x, corner.x);
-            max.x = Math.max(max.x, corner.x);
-            min.y = Math.min(min.y, corner.y);
-            max.y = Math.max(max.y, corner.y);
-          }
-        }
-      }
-
-      const contentWidth = Math.max(.1, max.x - min.x);
-      const contentHeight = Math.max(.1, max.y - min.y);
-      const paddingFactor = .94; // use as much of the table as possible, keep a safety margin
-      const viewHeight = Math.max(contentHeight, contentWidth / aspect) / paddingFactor;
-      camera.left = -viewHeight * aspect / 2;
-      camera.right = viewHeight * aspect / 2;
-      camera.top = viewHeight / 2;
-      camera.bottom = -viewHeight / 2;
-      camera.updateProjectionMatrix();
-      renderer.render(scene, camera);
+      const contentW=Math.max(.1,max.x-min.x),contentH=Math.max(.1,max.y-min.y);
+      const viewH=Math.max(contentH,contentW/aspect)/.88;
+      camera.left=-viewH*aspect/2;camera.right=viewH*aspect/2;camera.top=viewH/2;camera.bottom=-viewH/2;
+      camera.updateProjectionMatrix();renderer.render(scene,camera);
     };
-
-    const observer = new ResizeObserver(resize);
-    observer.observe(root);
-    resize();
-
-    let frame = 0;
-    const animate = () => {
-      renderer.render(scene, camera);
-      frame = requestAnimationFrame(animate);
-    };
-    frame = requestAnimationFrame(animate);
-
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      scene.traverse((object) => {
-        if (object instanceof THREE.Mesh) object.geometry.dispose();
-      });
-      factory.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
-      root.style.height = '';
-    };
-  }, [counts, enabled]);
-
-  return <div ref={host} className="dealer-three-scene" role="img" aria-label="立體籌碼配置" />;
+    const observer=new ResizeObserver(resize);observer.observe(root);resize();
+    let frame=0;const animate=()=>{renderer.render(scene,camera);frame=requestAnimationFrame(animate);};frame=requestAnimationFrame(animate);
+    return()=>{cancelAnimationFrame(frame);observer.disconnect();scene.traverse(o=>{if(o instanceof THREE.Mesh)o.geometry.dispose();});
+      factory.dispose();renderer.dispose();renderer.domElement.remove();root.style.height='';};
+  },[counts,enabled]);
+  return <div ref={host} className="dealer-three-scene" role="img" aria-label="依照面額、堆疊與攤開規則排列的立體籌碼" />;
 }
