@@ -117,66 +117,68 @@ export default function ChipScene({ counts, enabled }: Props) {
       if (remaining > 0) items.push({ d, stack: 0, seed: di * 1000 + 500, looseCount: remaining });
     });
 
-    // Pack complete stacks tightly; loose chips form half-overlapped rows.
-    const units = items.map(item => {
-      const isPlaque = !!item.d.plaque;
-      const chipW = isPlaque ? 1.48 : 1.32;
-      const chipD = isPlaque ? .934 : 1.32;
-      const width = item.looseCount > 0 ? chipW + (item.looseCount - 1) * .68 : chipW;
-      return { ...item, chipW, chipD, width, depth: chipD };
+    // Two clear zones: every completed stack above, every loose remainder below.
+    const stackItems = items.filter(item => item.stack > 0).sort((a,b) => Number(!!b.d.plaque)-Number(!!a.d.plaque));
+    const looseItems = items.filter(item => item.looseCount > 0);
+    const stackGap = .018, stackRowGap = .12, maxRowWidth = 8.7;
+    const stackRows: DisplayUnit[][] = [];
+    let stackRow: DisplayUnit[] = [], stackUsed = 0;
+    stackItems.forEach(item => {
+      const w = item.d.plaque ? 1.48 : 1.32;
+      if (stackRow.length && stackUsed + stackGap + w > maxRowWidth) { stackRows.push(stackRow); stackRow=[]; stackUsed=0; }
+      stackRow.push(item); stackUsed += (stackRow.length > 1 ? stackGap : 0) + w;
     });
-    const maxRowWidth = 8.4;
-    const rows: typeof units[] = [];
-    let current: typeof units = [], used = 0;
-    units.forEach(unit => {
-      const gap = current.length ? (unit.looseCount ? .12 : .035) : 0;
-      if (current.length && used + gap + unit.width > maxRowWidth) { rows.push(current); current = []; used = 0; }
-      const actualGap = current.length ? (unit.looseCount ? .12 : .035) : 0;
-      current.push(unit); used += actualGap + unit.width;
-    });
-    if (current.length) rows.push(current);
-    const rowDepth = 1.42;
-    const totalDepth = Math.max(1, rows.length) * rowDepth;
-    rows.forEach((row, ri) => {
-      const rowWidth = row.reduce((sum, u, i) => sum + u.width + (i ? (u.looseCount ? .12 : .035) : 0), 0);
-      let cursorX = -rowWidth / 2;
-      row.forEach((item, ui) => {
+    if (stackRow.length) stackRows.push(stackRow);
+    const stackRowDepth = 1.48;
+    stackRows.forEach((row, ri) => {
+      const rowWidth = row.reduce((sum,item,i)=>sum+(item.d.plaque?1.48:1.32)+(i?stackGap:0),0);
+      let x = -rowWidth/2;
+      row.forEach((item,ui)=>{
         const group = new THREE.Group();
-        const isPlaque = !!item.d.plaque;
-        const chipHeight = isPlaque ? .105 : .19;
-        const verticalGap = isPlaque ? .012 : .008;
-        if (item.looseCount > 0) {
-          for (let j = 0; j < item.looseCount; j++) {
-            const chip = makeChip(item.d);
-            chip.position.set(j * .68, chipHeight / 2, 0);
-            chip.rotation.y = (j % 2 ? .025 : -.025);
-            group.add(chip);
-          }
-        } else {
-          for (let j = 0; j < item.stack; j++) {
-            const chip = makeChip(item.d);
-            chip.position.y = chipHeight / 2 + j * (chipHeight + verticalGap);
-            group.add(chip);
-          }
-        }
-        const x = cursorX + item.width / 2;
-        const z = (ri - (rows.length - 1) / 2) * rowDepth;
-        group.position.set(x, 0, z);
-        group.rotation.y = item.looseCount > 0 ? (ri % 2 ? .04 : -.04) : (ui % 2 ? .012 : -.012);
+        const plaque = !!item.d.plaque, h = plaque ? .105 : .19, gap = plaque ? .012 : .008;
+        for(let j=0;j<item.stack;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
+        group.position.set(x+(plaque?1.48:1.32)/2,0,-1.05-ri*stackRowDepth);
         scene.add(group);
-        cursorX += item.width + (item.looseCount ? .12 : .035);
+        x += (plaque?1.48:1.32)+stackGap;
       });
     });
+    // Loose chips are laid flat in distinct, half-overlapped rows beneath all stacks.
+    const looseGap = .84, looseRowGap = 1.12;
+    const looseRows: typeof looseItems[] = [];
+    let looseRow: typeof looseItems = [], looseWidth = 0;
+    looseItems.forEach(item=>{
+      const w = item.looseCount*looseGap + .48;
+      if(looseRow.length && looseWidth+w+.16>maxRowWidth){looseRows.push(looseRow);looseRow=[];looseWidth=0;}
+      looseRow.push(item);looseWidth += w+.16;
+    });
+    if(looseRow.length)looseRows.push(looseRow);
+    looseRows.forEach((row,ri)=>{
+      const width=row.reduce((sum,item)=>sum+item.looseCount*looseGap+.48,0)+Math.max(0,row.length-1)*.16;
+      let x=-width/2;
+      row.forEach((item,ui)=>{
+        const group=new THREE.Group();
+        for(let j=0;j<item.looseCount;j++){
+          const chip=makeChip(item.d);
+          chip.position.set(j*looseGap,.095,(j%2)*.035);
+          chip.rotation.y=(j%2?-.035:.035);
+          group.add(chip);
+        }
+        group.position.set(x,0,.95+ri*looseRowGap);
+        scene.add(group);
+        x+=item.looseCount*looseGap+.16;
+      });
+    });
+    const totalRows=stackRows.length+looseRows.length;
     const resize=()=>{
       const w=Math.max(root.clientWidth,320), h=Math.max(root.clientHeight,260);
       renderer.setSize(w,h,false);
       const aspect=w/h;
-      const contentW=Math.max(maxRowWidth+0.8,6.2);
-      const contentH=Math.max(rows.length*rowDepth+1.1,3.5);
+      const contentW=Math.max(maxRowWidth+0.9,6.4);
+      const contentH=Math.max(totalRows*1.48+1.8,4.8);
       const viewH=Math.max(contentH,contentW/aspect)*1.04;
       camera.left=-viewH*aspect/2; camera.right=viewH*aspect/2;
       camera.top=viewH/2; camera.bottom=-viewH/2;
-      camera.position.set(Math.max(5,viewH*.52),Math.max(9,viewH*1.18),Math.max(10,viewH*1.28));
+      camera.position.set(Math.max(4,viewH*.34),Math.max(8,viewH*1.05),Math.max(10,viewH*1.52));
       camera.lookAt(0,.15,0); camera.updateProjectionMatrix();
       renderer.render(scene,camera);
     };
