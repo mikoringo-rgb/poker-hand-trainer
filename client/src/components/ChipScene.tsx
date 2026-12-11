@@ -110,17 +110,15 @@ export default function ChipScene({ counts, enabled }: Props) {
       const partials = Math.floor(remaining / partialSize);
       for (let i = 0; i < partials; i++) items.push({ d, stack: partialSize, seed: di * 1000 + 100 + i, looseCount: 0 });
       remaining %= partialSize;
-      if (d.value === 100000 && remaining >= 5) {
-        items.push({ d, stack: 5, seed: di * 1000 + 200, looseCount: 0 });
-        remaining -= 5;
-      }
+      // Any remainder is dealt face-up on the felt. For 100K, this naturally
+      // includes the 5–9 chip half-row; it must not become a vertical stack.
       if (remaining > 0) items.push({ d, stack: 0, seed: di * 1000 + 500, looseCount: remaining });
     });
 
-    // Only full 20-chip stacks belong in the upper zone.
-    // Every partial stack and every loose chip belongs in the lower zone.
-    const fullStacks = items.filter(item => item.stack === 20).sort((a,b)=>Number(!!b.d.plaque)-Number(!!a.d.plaque));
-    const lowerItems = items.filter(item => item.stack > 0 && item.stack < 20 || item.looseCount > 0);
+    // Every pre-counted stack (20 / 10 / 4 chips) belongs in the upper zone.
+    // Only chips that are actually spread out belong in the lower zone.
+    const fullStacks = items.filter(item => item.stack > 0).sort((a,b)=>Number(!!b.d.plaque)-Number(!!a.d.plaque) || b.d.value-a.d.value);
+    const lowerItems = items.filter(item => item.looseCount > 0);
     const maxRowWidth = 8.7;
     const stackGap = .025, stackRowGap = 1.42;
     const stackRows: DisplayUnit[][] = [];
@@ -142,7 +140,7 @@ export default function ChipScene({ counts, enabled }: Props) {
       });
     });
 
-    // Lower zone is grouped by denomination, largest to smallest.
+    // Lower zone contains only loose chips, grouped by denomination, largest to smallest.
     const lowerDenoms = DENOMS.filter(d=>enabled.includes(d.value) && lowerItems.some(item=>item.d.value===d.value));
     const lowerRowGap = 1.48;
     let lowerRowIndex=0;
