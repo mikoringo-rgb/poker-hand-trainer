@@ -326,3 +326,560 @@
     inset: -1px;
   }
 }
+
+/* Dealer Skills — ivory, coffee and champagne */
+.dealer-shell{min-height:100svh;background:#f4f0e7;color:#34291f;font-family:var(--font-sans);padding-bottom:32px}
+.dealer-header{height:66px;background:#33271f;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 920px)/2));position:sticky;top:0;z-index:30;box-shadow:0 3px 14px #21170f22}
+.dealer-brand,.trainer-home-brand{display:flex;align-items:center;gap:10px}.dealer-brand-mark,.trainer-home-mark{width:34px;height:34px;border-radius:10px;background:#d6bd7e;color:#382b20;display:grid;place-items:center;font-family:Georgia,serif;font-size:20px;font-weight:700}
+.dealer-brand strong,.trainer-home-brand strong{display:block;font-size:12px;letter-spacing:.15em}.dealer-brand small,.trainer-home-brand small{display:block;color:#c9bfae;font-size:11px;margin-top:2px}
+.dealer-icon-button{width:38px;height:38px;border:1px solid #ffffff30;border-radius:11px;background:#ffffff0d;color:inherit;display:grid;place-items:center}
+.dealer-menu-wrap{position:relative}.dealer-menu{position:absolute;right:0;top:46px;width:180px;background:#fff;border:1px solid #e4dac7;border-radius:12px;box-shadow:0 12px 30px #261b1428;padding:6px;display:grid}.dealer-menu button{text-align:left;padding:11px;border-radius:8px;color:#47382b;font-size:13px}.dealer-menu button.active{background:#f3ead7;color:#8a6c32;font-weight:700}
+.dealer-content{width:min(100% - 28px,760px);margin:0 auto}.dealer-intro{display:flex;align-items:flex-end;justify-content:space-between;padding:28px 0 18px;gap:12px}.dealer-eyebrow{font-size:10px;letter-spacing:.18em;font-weight:800;color:#a4894f;margin:0 0 8px}.dealer-intro h1,.trainer-home-hero h1{font-family:Georgia,serif;font-size:clamp(27px,6vw,36px);letter-spacing:.01em;margin:0;color:#34271e}.dealer-intro p:not(.dealer-eyebrow),.trainer-home-hero>p:last-child{font-size:13px;color:#817363;margin:7px 0 0}.dealer-level{font-size:9px;letter-spacing:.12em;color:#9a8050;border:1px solid #d9c99f;padding:6px 8px;border-radius:5px;white-space:nowrap}
+.dealer-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fffdf8;border:1px solid #e5dccb;border-radius:14px;padding:13px 7px;margin-bottom:17px;box-shadow:0 4px 14px #47351a08}.dealer-stats>div{display:grid;grid-template-columns:17px 1fr;column-gap:5px;align-items:center;padding:0 8px;border-right:1px solid #eee6d9}.dealer-stats>div:last-child{border:0}.dealer-stats svg{color:#aa9057}.dealer-stats span:not(.dealer-stat-symbol){font-size:10px;color:#958878;white-space:nowrap}.dealer-stats strong{grid-column:2;font-size:17px;color:#49392a;font-variant-numeric:tabular-nums;margin-top:3px}.dealer-stat-symbol{font-size:10px;color:#aa9057;font-weight:700}
+.dealer-settings,.dealer-practice{background:#fffdf8;border:1px solid #e6ddce;border-radius:15px;padding:16px;margin-bottom:15px;box-shadow:0 4px 14px #47351a08}.dealer-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px}.dealer-section-heading>div{display:flex;align-items:center;gap:9px}.dealer-step{font-family:Georgia,serif;color:#b49a61;font-size:15px}.dealer-section-heading h2{font-size:15px;font-weight:750;margin:0;color:#49382a}.dealer-section-heading>span{font-size:10px;color:#a39787}.dealer-setting-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.dealer-setting-label,.dealer-answer>label{display:block;font-size:11px;font-weight:700;color:#786957;margin-bottom:9px}.dealer-denom-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.dealer-check{display:flex;align-items:center;gap:5px;min-width:0;border:1px solid #e6dece;border-radius:8px;padding:7px 5px;cursor:pointer}.dealer-check input{accent-color:#a78a4e;width:13px;height:13px;margin:0}.dealer-check strong{font-size:10px;color:#65533f}.dealer-check.selected{background:#f6f0e3;border-color:#d6c397}.dealer-mini-chip{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:0;flex:none}.dealer-mini-plaque{width:20px;height:11px;border-radius:2px;background:#d8c17e}.dealer-mini-gold{background:#c9a64e;border:2px dotted #f8e6a8}.dealer-mini-wine{background:#7b3443;border:2px dotted #d89aa2}.dealer-mini-blue{background:#426b8e;border:2px dotted #a8c4d8}.dealer-select-wrap{position:relative}.dealer-select-wrap select{width:100%;appearance:none;background:#faf7f0;border:1px solid #ded3c0;border-radius:9px;padding:10px 32px 10px 11px;color:#554432;font-size:12px;outline-color:#b79b5e}.dealer-select-wrap svg{position:absolute;right:10px;top:10px;color:#8d795d;pointer-events:none}
+.dealer-table{background:#eee8dc;border:1px solid #e0d6c5;border-radius:12px;padding:10px 12px;margin-bottom:14px;min-height:120px}.dealer-denom-row{display:grid;grid-template-columns:65px 1fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #ddd3c3}.dealer-denom-row:last-child{border:0}.dealer-denom-label strong{display:block;font-size:12px;color:#4a3929}.dealer-denom-label span{font-size:9px;color:#978875}.dealer-chip-field{min-width:0;overflow-x:auto;overflow-y:hidden;padding:5px 2px 9px}.dealer-chip-units{display:flex;align-items:flex-end;gap:18px;min-width:max-content;min-height:49px}.dealer-stack{height:44px;width:35px;position:relative;flex:none}.dealer-stack-chip{position:absolute;left:1px;width:32px;height:9px;border-radius:50%;border:1px solid #e7d5a1;box-shadow:0 1px 1px #392d2340}.dealer-stack-chip span,.dealer-chip span{position:absolute;inset:0;display:grid;place-items:center;font-size:6px;font-weight:800;color:#fff;text-shadow:0 1px 1px #0008}.dealer-stack-plaque{position:absolute;left:0;width:35px;height:7px;border-radius:2px;background:linear-gradient(180deg,#e5d18e,#b79b58);border:1px solid #9b8149;box-shadow:0 1px 1px #392d2340}.dealer-stack-plaque span{position:absolute;inset:0;display:grid;place-items:center;font-size:5px;color:#58431f;font-weight:800}.dealer-chip-gold{background:radial-gradient(circle at 50% 45%,#d7b75f 0 52%,#a27d32 54% 67%,#e9d69c 69%)}.dealer-chip-wine{background:radial-gradient(circle at 50% 45%,#8e4655 0 52%,#582631 54% 67%,#d39aa2 69%)}.dealer-chip-blue{background:radial-gradient(circle at 50% 45%,#557e9f 0 52%,#2c4e6c 54% 67%,#a9c5d8 69%)}.dealer-loose-row{height:40px;position:relative;min-width:30px}.dealer-chip{position:absolute;top:7px;width:34px;height:22px;border-radius:50%;border:2px dashed #f5e6b6;box-shadow:0 2px 2px #392d2350}.dealer-plaque{position:absolute;top:12px;width:46px;height:13px;border-radius:2px;background:linear-gradient(180deg,#e7d79e,#b69a58);border:1px solid #9a804a;box-shadow:0 2px 2px #392d2350;display:grid;place-items:center}.dealer-plaque span{font-size:6px;font-weight:800;color:#594520}
+.dealer-answer{padding:0 1px}.dealer-answer-row{display:flex;align-items:center;gap:8px;background:#faf7f0;border:1px solid #ded4c3;border-radius:10px;padding:5px 5px 5px 12px}.dealer-currency{font-family:Georgia,serif;color:#9a8050;font-size:19px}.dealer-answer-row input{min-width:0;flex:1;background:transparent;outline:none;border:0;color:#463628;font-size:15px;font-weight:650}.dealer-answer-row input::placeholder{font-size:12px;color:#b2a797;font-weight:400}.dealer-answer-row button,.dealer-complete button{background:#8d7040;color:#fff;border-radius:8px;padding:10px 13px;font-size:11px;font-weight:700;white-space:nowrap}.dealer-answer-row button:disabled{opacity:.45}.dealer-hint{font-size:10px;color:#a19687;margin:8px 0 0}.dealer-feedback{font-size:12px;font-weight:700;margin-top:9px}.dealer-feedback.correct{color:#38734e}.dealer-feedback.incorrect{color:#a4473f}.dealer-empty{padding:25px;text-align:center;color:#9c8e7b;font-size:12px}.dealer-complete{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#eee5d3;border:1px solid #d9c79e;border-radius:12px;padding:14px}.dealer-complete strong,.dealer-complete span{display:block}.dealer-complete strong{font-size:14px;color:#4c3926}.dealer-complete span{font-size:10px;color:#89765b;margin-top:4px}.dealer-complete button{display:flex;align-items:center;gap:6px}
+.trainer-home{min-height:100svh;background:#f4f0e7;color:#34291f;padding-bottom:24px}.trainer-home-header{height:66px;background:#33271f;color:white;display:flex;align-items:center;padding:0 max(20px,calc((100vw - 900px)/2))}.trainer-home-hero{width:min(100% - 36px,850px);margin:0 auto;padding:56px 0 30px}.trainer-home-hero h1{font-size:clamp(32px,7vw,48px);line-height:1.22}.trainer-module-grid{width:min(100% - 36px,850px);margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.trainer-module-card{min-height:215px;border:1px solid #e2d8c7;border-radius:16px;background:#fffdf8;text-align:left;padding:20px;display:flex;flex-direction:column;align-items:flex-start;box-shadow:0 5px 20px #3c2b160b}.trainer-module-card:disabled{opacity:.7}.trainer-module-icon{width:42px;height:42px;border-radius:12px;background:#f1e8d6;color:#987a43;display:grid;place-items:center;margin-bottom:14px}.trainer-module-tag{font-size:9px;letter-spacing:.16em;color:#a58b56;font-weight:800}.trainer-module-card strong{font-family:Georgia,serif;font-size:21px;color:#463426;margin-top:5px}.trainer-module-description{font-size:12px;color:#938675;margin-top:6px}.trainer-module-link{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:750;color:#8d7040;margin-top:auto;padding-top:18px}.trainer-module-coming{opacity:.7}.trainer-home-footer{text-align:center;color:#b2a58f;font-size:9px;letter-spacing:.18em;padding:35px 10px 0}
+@media(max-width:560px){.dealer-content{width:calc(100% - 22px)}.dealer-intro{padding:22px 0 14px}.dealer-level{font-size:8px;padding:5px 6px}.dealer-stats{padding:11px 3px}.dealer-stats>div{padding:0 5px;column-gap:3px}.dealer-stats strong{font-size:14px}.dealer-stats span:not(.dealer-stat-symbol){font-size:9px}.dealer-setting-grid{grid-template-columns:1fr;gap:13px}.dealer-settings,.dealer-practice{padding:13px}.dealer-denom-options{gap:5px}.dealer-check{padding:7px 4px}.dealer-check strong{font-size:9px}.dealer-section-heading>span{font-size:9px}.dealer-table{padding:8px}.trainer-module-grid{grid-template-columns:1fr}.trainer-module-card{min-height:185px}.trainer-home-hero{padding:42px 0 24px}}
+
+
+/* Dealer Skills mobile usability refinement */
+.dealer-settings{padding:0;overflow:hidden}
+.dealer-settings-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;cursor:pointer}
+.dealer-settings-summary::-webkit-details-marker{display:none}
+.dealer-settings-summary>span:first-child{display:flex;align-items:center;gap:9px}
+.dealer-settings-summary strong{font-size:14px;color:#49382a}
+.dealer-settings-summary>span:last-child{display:flex;align-items:center;gap:5px;font-size:10px;color:#9b896f}
+.dealer-settings[open] .dealer-settings-summary{border-bottom:1px solid #eee5d8;margin-bottom:14px}
+.dealer-settings .dealer-setting-grid{padding:0 15px 15px}
+.dealer-practice{padding-top:13px}
+.dealer-chip-units{gap:15px}
+.dealer-loose-row{flex:none}
+.dealer-stack{width:35px}
+@media(max-width:560px){
+  .dealer-header{height:54px}
+  .dealer-content{width:calc(100% - 20px)}
+  .dealer-intro{padding:13px 0 10px;align-items:center}
+  .dealer-eyebrow{font-size:8px;margin-bottom:4px}
+  .dealer-intro h1{font-size:25px}
+  .dealer-intro p:not(.dealer-eyebrow){font-size:10px;margin-top:3px}
+  .dealer-level{font-size:7px}
+  .dealer-stats{margin-bottom:9px;padding:8px 2px;border-radius:11px}
+  .dealer-stats>div{padding:0 4px}
+  .dealer-stats strong{font-size:13px;margin-top:1px}
+  .dealer-stats span:not(.dealer-stat-symbol){font-size:8px}
+  .dealer-settings{margin-bottom:9px;border-radius:11px}
+  .dealer-settings-summary{padding:10px 12px}
+  .dealer-practice{padding:11px;margin-bottom:10px;border-radius:11px}
+  .dealer-section-heading{margin-bottom:9px}
+  .dealer-section-heading h2{font-size:13px}
+  .dealer-section-heading>span{font-size:8px}
+  .dealer-table{padding:5px 9px;margin-bottom:9px;min-height:0;border-radius:9px}
+  .dealer-denom-row{grid-template-columns:48px 1fr;gap:4px;padding:4px 0}
+  .dealer-denom-label strong{font-size:10px}
+  .dealer-denom-label span{font-size:8px}
+  .dealer-chip-field{padding:2px 0 4px}
+  .dealer-chip-units{min-height:37px;gap:10px}
+  .dealer-stack{height:35px;width:29px}
+  .dealer-stack-chip{width:27px;height:7px}
+  .dealer-stack-plaque{width:30px;height:5px}
+  .dealer-stack-plaque span{font-size:4px}
+  .dealer-stack-chip span{font-size:5px}
+  .dealer-loose-row{height:31px}
+  .dealer-chip{top:5px;width:29px;height:19px}
+  .dealer-chip span{font-size:5px}
+  .dealer-plaque{top:9px;width:40px;height:11px}
+  .dealer-plaque span{font-size:5px}
+  .dealer-answer>label{margin-bottom:5px}
+  .dealer-answer-row{padding:4px 4px 4px 9px}
+  .dealer-answer-row input{font-size:14px}
+  .dealer-answer-row button{padding:9px 11px;font-size:10px}
+  .dealer-hint{font-size:9px;margin-top:5px}
+}
+
+
+/* Unified table layout: physical chip field, not denomination rows */
+.dealer-table-felt{background:linear-gradient(145deg,#eee7d9,#e7dece);border:1px solid #d9cdb9;border-radius:14px;padding:20px 16px;min-height:190px;display:flex;align-items:center;overflow:hidden}
+.dealer-chip-display{width:100%;display:flex;align-items:flex-end;justify-content:center;flex-wrap:wrap;gap:22px 26px;min-height:145px}
+.dealer-chip-cluster{display:flex;align-items:flex-end;flex-wrap:wrap;gap:13px;max-width:100%;padding:6px 2px}
+.dealer-stack{height:74px;width:49px;position:relative;flex:none}
+.dealer-stack-chip{left:0;width:48px;height:10px;border-radius:50%;border-width:2px;border-style:solid;box-shadow:0 2px 2px #392d2350}
+.dealer-stack-chip span,.dealer-chip span{font-size:8px}
+.dealer-stack-plaque{left:0;width:63px;height:7px;border-radius:2px;box-shadow:0 1px 2px #392d2350}
+.dealer-stack-plaque span{font-size:6px}
+.dealer-stack-plaque:nth-child(1){transform:translateX(0)}
+.dealer-loose-row{height:48px;position:relative;min-width:30px;flex:none}
+.dealer-chip{top:9px;width:47px;height:30px;border-width:3px;border-style:dashed;box-shadow:0 3px 3px #392d2350}
+.dealer-plaque{top:17px;width:65px;height:17px;border-radius:3px;box-shadow:0 3px 3px #392d2350}
+.dealer-plaque span{font-size:8px}
+.dealer-chip-cluster .dealer-stack-plaque{border-color:#9b8149}
+.dealer-stack-gold .dealer-stack-chip{border-color:#f5df9b}
+.dealer-stack-wine .dealer-stack-chip{border-color:#e2a7b0}
+.dealer-stack-blue .dealer-stack-chip{border-color:#b2cee0}
+@media(max-width:560px){
+ .dealer-table-felt{padding:13px 9px;min-height:190px}
+ .dealer-chip-display{justify-content:center;gap:16px 13px;min-height:160px}
+ .dealer-chip-cluster{gap:8px;justify-content:center;padding:4px 0}
+ .dealer-stack{height:60px;width:40px}
+ .dealer-stack-chip{width:39px;height:8px}
+ .dealer-stack-plaque{width:53px;height:6px}
+ .dealer-stack-plaque span{font-size:5px}
+ .dealer-stack-chip span{font-size:7px}
+ .dealer-loose-row{height:40px}
+ .dealer-chip{top:7px;width:39px;height:25px}
+ .dealer-chip span{font-size:7px}
+ .dealer-plaque{top:14px;width:53px;height:14px}
+ .dealer-plaque span{font-size:6px}
+}
+
+/* Trigger fresh Vercel preview deployment */
+
+
+/* Dealer Skills chip layout correction: one continuous, non-overlapping table field */
+.dealer-table-felt{justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.dealer-chip-display{width:max-content;min-width:100%;flex-wrap:nowrap;justify-content:flex-start;align-items:flex-end;gap:28px;min-height:145px}
+.dealer-chip-cluster{width:max-content;max-width:none;flex-wrap:nowrap;justify-content:flex-start;align-items:flex-end;gap:12px;padding:6px 0}
+.dealer-stack{height:74px;width:49px;flex:none}
+.dealer-stack-chip{height:10px;width:48px}
+.dealer-stack-plaque{height:7px;width:63px}
+.dealer-loose-row{height:48px;flex:none;min-width:0}
+.dealer-chip{width:47px;height:30px}
+.dealer-plaque{width:65px;height:17px}
+@media(max-width:560px){
+  .dealer-table-felt{min-height:155px;padding:13px 12px}
+  .dealer-chip-display{min-width:max-content;min-height:125px;gap:22px}
+  .dealer-chip-cluster{gap:10px;padding:4px 0}
+  .dealer-stack{height:60px;width:40px}
+  .dealer-stack-chip{width:39px;height:8px}
+  .dealer-stack-plaque{width:53px;height:6px}
+  .dealer-loose-row{height:40px}
+  .dealer-chip{width:39px;height:25px}
+  .dealer-plaque{width:53px;height:14px}
+}
+
+
+/* Dealer Skills — dimensional casino-chip artwork and responsive table scatter */
+.dealer-table-felt{
+  display:block;
+  min-height:210px;
+  padding:18px;
+  overflow:visible;
+  background:
+    radial-gradient(ellipse at 50% 40%,#f2ecdf 0%,#e9dfce 72%,#e4d8c5 100%);
+}
+.dealer-chip-display{
+  width:100%;
+  min-width:0;
+  min-height:170px;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-content:center;
+  justify-items:center;
+  align-items:center;
+  gap:20px 14px;
+}
+.dealer-chip-cluster{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:70px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  justify-content:center;
+  gap:12px 10px;
+  padding:5px;
+}
+.dealer-stack{
+  position:relative;
+  width:54px;
+  height:calc(var(--stack-count, 4) * 7px + 13px);
+  flex:0 0 54px;
+  margin:0 2px 2px;
+}
+.dealer-stack-chip{
+  position:absolute;
+  left:0;
+  width:54px;
+  height:16px;
+  border:0;
+  border-radius:50%;
+  background:linear-gradient(180deg,#f8f8f5 0 13%,#292a2d 15% 80%,#111214 83% 100%);
+  box-shadow:0 2px 2px #17141155, inset 0 -2px 2px #0008;
+}
+.dealer-stack-chip::before{
+  content:"";
+  position:absolute;
+  inset:1px 1px 3px;
+  border-radius:50%;
+  background:
+    repeating-conic-gradient(from 3deg,#f3f0e7 0deg 9deg,#252629 9deg 21deg) border-box,
+    radial-gradient(ellipse at 50% 40%,#34363a 0 55%,#111 74%);
+  border:2px solid #c9c6bc;
+}
+.dealer-stack-chip::after{
+  content:"";
+  position:absolute;
+  inset:4px 8px 6px;
+  border-radius:50%;
+  border:1px solid #d7bd70;
+  box-shadow:inset 0 1px 2px #fff4;
+}
+.dealer-stack-gold .dealer-stack-chip{
+  background:linear-gradient(180deg,#f4dc91 0 16%,#b28a32 18% 80%,#76551c 100%);
+}
+.dealer-stack-gold .dealer-stack-chip::before{
+  background:radial-gradient(ellipse at 50% 38%,#252629 0 57%,#08090b 72%);
+  border:2px solid #e2c66f;
+}
+.dealer-stack-wine .dealer-stack-chip{
+  background:linear-gradient(180deg,#ffb5b7 0 16%,#b62d38 18% 80%,#701822 100%);
+}
+.dealer-stack-wine .dealer-stack-chip::before{
+  background:radial-gradient(ellipse at 50% 38%,#a91524 0 57%,#5e0c18 72%);
+  border:2px dashed #f4eee4;
+}
+.dealer-stack-blue .dealer-stack-chip{
+  background:linear-gradient(180deg,#b9d7ec 0 16%,#477da5 18% 80%,#24455f 100%);
+}
+.dealer-stack-blue .dealer-stack-chip::before{
+  background:radial-gradient(ellipse at 50% 38%,#285a7e 0 57%,#15364f 72%);
+  border:2px dashed #e8f0f4;
+}
+.dealer-stack-chip span{
+  position:absolute;
+  z-index:3;
+  inset:2px 0 auto;
+  text-align:center;
+  color:#fff;
+  font-size:9px;
+  line-height:11px;
+  font-weight:800;
+  text-shadow:0 1px 2px #000;
+}
+.dealer-stack-plaque{
+  position:absolute;
+  left:0;
+  width:64px;
+  height:25px;
+  border-radius:5px;
+  background:linear-gradient(145deg,#f5df9b 0%,#d3b45f 48%,#9e7a36 100%);
+  border:2px solid #94733a;
+  box-shadow:0 3px 4px #392d2355,inset 0 1px 2px #fff9;
+}
+.dealer-stack-plaque::before{
+  content:"";
+  position:absolute;
+  inset:3px;
+  border:1px solid #f8e7b3;
+  border-radius:3px;
+  background:linear-gradient(135deg,#4a173b,#28102c);
+}
+.dealer-stack-plaque span{
+  position:absolute;
+  z-index:2;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:#f3d77e;
+  font-family:Georgia,serif;
+  font-size:10px;
+  font-weight:800;
+}
+.dealer-loose-row{
+  position:relative;
+  flex:0 0 54px;
+  height:44px;
+  min-width:54px;
+}
+.dealer-chip{
+  position:absolute;
+  top:7px;
+  left:0;
+  width:52px;
+  height:32px;
+  border-radius:50%;
+  background:linear-gradient(180deg,#f8f6ef 0 14%,#26272a 16% 84%,#111 100%);
+  box-shadow:0 4px 4px #211a1455;
+}
+.dealer-chip::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  border:4px dashed #e9e6dd;
+  background:radial-gradient(ellipse at 50% 42%,#292a2e 0 57%,#0c0d0f 72%);
+  box-shadow:inset 0 0 0 1px #c5a85c;
+}
+.dealer-chip span{
+  position:absolute;
+  z-index:2;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:#fff;
+  font-size:9px;
+  font-weight:800;
+  text-shadow:0 1px 2px #000;
+}
+.dealer-chip-wine{background:linear-gradient(180deg,#ffc0c0 0 14%,#b82736 16% 84%,#68131e 100%)}
+.dealer-chip-wine::before{background:radial-gradient(ellipse at 50% 42%,#ad1e2d 0 57%,#650e19 72%);border-color:#f2eee6}
+.dealer-chip-blue{background:linear-gradient(180deg,#c4e0f0 0 14%,#477da5 16% 84%,#23435c 100%)}
+.dealer-chip-blue::before{background:radial-gradient(ellipse at 50% 42%,#285a7e 0 57%,#15364f 72%);border-color:#f2eee6}
+.dealer-plaque{
+  position:absolute;
+  top:8px;
+  left:0;
+  width:66px;
+  height:30px;
+  border-radius:5px;
+  background:linear-gradient(145deg,#f4df9e,#b38f49);
+  border:2px solid #8f7138;
+  box-shadow:0 4px 5px #211a1455,inset 0 1px 2px #fff9;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+}
+.dealer-plaque::before{
+  content:"";
+  position:absolute;
+  inset:3px;
+  border:1px solid #f5e4b2;
+  border-radius:3px;
+  background:linear-gradient(135deg,#4b183c,#28102b);
+}
+.dealer-plaque .plaque-spade,.dealer-plaque strong{position:relative;z-index:1;color:#f3d77e}
+.dealer-plaque .plaque-spade{font-size:8px}
+.dealer-plaque strong{font-family:Georgia,serif;font-size:10px}
+@media(max-width:560px){
+  .dealer-table-felt{min-height:190px;padding:13px 9px}
+  .dealer-chip-display{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 6px;min-height:155px}
+  .dealer-chip-cluster{gap:9px 6px;padding:3px 1px}
+  .dealer-stack{transform:scale(.9);transform-origin:bottom center;margin-left:-2px;margin-right:-2px}
+  .dealer-stack-plaque{width:58px;height:23px}
+  .dealer-stack-plaque span{font-size:9px}
+  .dealer-loose-row{transform:scale(.9);transform-origin:bottom left}
+  .dealer-plaque{width:58px;height:27px}
+  .dealer-chip{width:47px;height:29px}
+}
+
+
+/* True dimensional chip objects: layered side walls, raised top faces and perspective */
+.dealer-table-felt{
+  display:block!important;
+  min-height:250px;
+  padding:22px 16px!important;
+  overflow:hidden!important;
+  perspective:1100px;
+  background:radial-gradient(ellipse at 50% 35%,#f4eee2 0%,#e9dfce 72%,#ded1bc 100%);
+}
+.dealer-chip-display{
+  width:100%!important;
+  min-width:0!important;
+  min-height:205px;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-content:space-around;
+  align-items:center;
+  justify-content:space-around!important;
+  gap:20px 12px!important;
+  perspective:1000px;
+}
+.dealer-chip-cluster{
+  flex:1 1 42%;
+  width:auto!important;
+  min-width:0;
+  max-width:100%!important;
+  min-height:75px;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:flex-end;
+  justify-content:center!important;
+  gap:12px 9px!important;
+  padding:8px 3px!important;
+}
+.dealer-3d-stack{
+  position:relative;
+  flex:0 0 58px;
+  width:58px;
+  height:66px;
+  margin:0 2px 4px;
+  transform-style:preserve-3d;
+}
+.dealer-3d-stack-plaque{height:53px}
+.dealer-object{
+  position:relative;
+  width:58px;
+  height:44px;
+  flex:0 0 58px;
+  transform-style:preserve-3d;
+  filter:drop-shadow(0 5px 3px #33281955);
+}
+.dealer-3d-stack>.dealer-object{
+  position:absolute;
+  left:0;
+  bottom:0;
+}
+.dealer-object-side{
+  position:absolute;
+  left:2px;
+  right:2px;
+  top:10px;
+  height:25px;
+  border-radius:5px 5px 12px 12px;
+  background:linear-gradient(90deg,#151619,#44464a 18%,#111214 38%,#4a4c50 56%,#17181b 78%,#08090a);
+  box-shadow:inset 0 -3px 3px #0008,inset 0 1px 2px #fff5;
+}
+.dealer-object-top{
+  position:absolute;
+  left:0;
+  top:0;
+  width:58px;
+  height:36px;
+  border-radius:50%;
+  transform:translateZ(7px) rotateX(8deg);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 50% 38%,#35373b 0 49%,#17181b 66%,#08090b 73%);
+  border:3px solid #d9d6cc;
+  box-shadow:inset 0 1px 2px #fff8,inset 0 -3px 4px #0009,0 1px 1px #0008;
+}
+.dealer-object-top::before{
+  content:"";
+  position:absolute;
+  inset:3px;
+  border:1.5px solid #c6a95e;
+  border-radius:50%;
+  box-shadow:inset 0 0 0 1px #fff2;
+}
+.dealer-object-top strong{
+  position:relative;
+  z-index:2;
+  color:#fff;
+  font-size:11px;
+  font-weight:900;
+  letter-spacing:-.3px;
+  text-shadow:0 1px 2px #000;
+}
+.dealer-chip-edge-marks{
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:repeating-conic-gradient(from 4deg,transparent 0deg 12deg,#f4f1e9 12deg 21deg,transparent 21deg 32deg);
+  opacity:.92;
+}
+.dealer-chip-3d-gold .dealer-object-side{background:linear-gradient(90deg,#76551d,#d5b85e 18%,#8b6825 42%,#e2c46c 62%,#76551d)}
+.dealer-chip-3d-gold .dealer-object-top{background:radial-gradient(ellipse at 50% 38%,#292a2e 0 49%,#111214 66%,#08090b 73%);border-color:#d9bd70}
+.dealer-chip-3d-wine .dealer-object-side{background:linear-gradient(90deg,#64131e,#e14a55 18%,#8e1724 42%,#f06b70 62%,#64131e)}
+.dealer-chip-3d-wine .dealer-object-top{background:radial-gradient(ellipse at 50% 38%,#c62a38 0 49%,#851622 66%,#510b15 73%);border-color:#f3eee5}
+.dealer-chip-3d-wine .dealer-object-top::before{border-color:#f2e9df;border-style:dashed}
+.dealer-chip-3d-blue .dealer-object-side{background:linear-gradient(90deg,#1b4059,#77b1d3 18%,#285c7c 42%,#a4d1e8 62%,#1b4059)}
+.dealer-chip-3d-blue .dealer-object-top{background:radial-gradient(ellipse at 50% 38%,#347ba6 0 49%,#1d4e70 66%,#102f47 73%);border-color:#e4edf2}
+.dealer-chip-3d-blue .dealer-object-top::before{border-color:#f0f3f2;border-style:dashed}
+.dealer-plaque-3d{height:43px;width:76px;flex-basis:76px}
+.dealer-plaque-3d .dealer-object-side{
+  left:1px;right:1px;top:9px;height:29px;border-radius:5px;
+  background:linear-gradient(180deg,#d9bd70,#987333 48%,#6c4d20);
+  box-shadow:inset 0 -3px 3px #47320f99,inset 0 1px 2px #fff9;
+}
+.dealer-plaque-3d .dealer-object-top{
+  width:76px;height:37px;top:0;left:0;border-radius:7px;
+  transform:translateZ(7px) rotateX(5deg);
+  border:3px solid #d9bd70;
+  background:linear-gradient(135deg,#551b48,#2d102f 78%);
+  box-shadow:inset 0 0 0 2px #f2d98e,inset 0 1px 3px #fff8,0 2px 2px #0007;
+}
+.dealer-plaque-3d .dealer-object-top::before{inset:4px;border:1px solid #e5c66d;border-radius:3px}
+.dealer-plaque-spade{position:relative;z-index:2;color:#f3d77e;font-size:11px;margin-right:3px}
+.dealer-plaque-3d .dealer-object-top strong{color:#f4d77c;font-family:Georgia,serif;font-size:12px}
+.dealer-loose-row{
+  position:relative;
+  flex:0 1 100%;
+  min-width:0;
+  height:50px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:2px;
+}
+.dealer-loose-row .dealer-object{margin-right:-13px}
+@media(max-width:560px){
+  .dealer-table-felt{min-height:230px;padding:14px 8px!important}
+  .dealer-chip-display{min-height:195px;gap:12px 4px!important}
+  .dealer-chip-cluster{flex-basis:45%;gap:10px 5px!important;padding:5px 0!important}
+  .dealer-3d-stack{transform:scale(.88);transform-origin:bottom center;margin-left:-3px;margin-right:-3px}
+  .dealer-object{transform:scale(.9);transform-origin:bottom center}
+  .dealer-3d-stack>.dealer-object{transform:scale(.9);transform-origin:bottom left}
+  .dealer-plaque-3d{transform:scale(.9);transform-origin:bottom center}
+}
+
+
+/* Three.js real 3D chip viewport */
+.dealer-table-felt{
+  display:block!important;
+  height:290px!important;
+  min-height:290px!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border-radius:18px;
+  background:#e9dfce!important;
+  perspective:none!important;
+}
+.dealer-three-scene{
+  width:100%;
+  height:100%;
+  min-height:290px;
+  overflow:hidden;
+  border-radius:inherit;
+  touch-action:pan-y;
+}
+.dealer-three-scene canvas{display:block;width:100%;height:100%}
+@media(max-width:560px){
+  .dealer-table-felt{height:275px!important;min-height:275px!important}
+  .dealer-three-scene{min-height:275px}
+}
+
+
+/* Chip viewport: give the auto-framed arrangement enough room on phones */
+.dealer-table-felt{height:380px!important;min-height:380px!important}
+.dealer-three-scene{min-height:380px}
+@media(max-width:560px){
+  .dealer-table-felt{height:350px!important;min-height:350px!important}
+  .dealer-three-scene{min-height:350px}
+}
+
+
+/* Dealer Skills rebuilt Three.js viewport: let the chip-count composition set its height. */
+.dealer-table-felt{
+  display:block!important;
+  height:auto!important;
+  min-height:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+.dealer-three-scene{
+  display:block;
+  width:100%;
+  height:340px;
+  min-height:0!important;
+  overflow:hidden;
+  border-radius:inherit;
+}
+.dealer-three-scene canvas{
+  display:block;
+  width:100%;
+  height:100%;
+}
+
+
+/* Compact chip-scene viewport: keep the exercise card within a phone screen. */
+.dealer-table-felt{height:270px!important;min-height:270px!important;padding:0!important;overflow:hidden!important}
+.dealer-three-scene{height:270px!important;min-height:270px!important}
+@media(max-width:560px){
+  .dealer-table-felt{height:250px!important;min-height:250px!important}
+  .dealer-three-scene{height:250px!important;min-height:250px!important}
+}
