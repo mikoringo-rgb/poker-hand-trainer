@@ -115,14 +115,12 @@ export default function ChipScene({ counts, enabled }: Props) {
       if (remaining > 0) items.push({ d, stack: 0, seed: di * 1000 + 500, looseCount: remaining });
     });
 
-    // Upper zone: only the primary stacks/plaque stacks (500K and 100K).
-    // 25K and 5K are always dealt flat on the felt, even when they form
-    // groups of four; they must never appear above the larger denominations.
+    // Upper zone: every stack belongs together here, regardless of denomination
+    // or size (20-chip big stacks, 10-chip medium stacks, 4-chip small stacks).
+    // Only face-up loose chips are placed in the lower zone.
     const upperStacks = items
-      .filter(item => item.stack > 0 && (item.d.value === 500000 || item.d.value === 100000))
-      .sort((a,b)=>Number(!!b.d.plaque)-Number(!!a.d.plaque) || b.d.value-a.d.value);
-
-    const lowerDenoms = DENOMS.filter(d => enabled.includes(d.value) && (counts[d.value] || 0) > 0 && (d.value === 25000 || d.value === 5000 || items.some(item => item.d.value === d.value && item.looseCount > 0)));
+      .filter(item => item.stack > 0)
+      .sort((a,b)=>b.d.value-a.d.value || b.stack-a.stack);
     const maxRowWidth = 8.7;
     const stackGap = .08, stackRowGap = 1.5;
     const stackRows: DisplayUnit[][] = [];
@@ -152,9 +150,7 @@ export default function ChipScene({ counts, enabled }: Props) {
       });
     });
 
-    // Lower zone: denomination-separated small stacks and face-up loose chips.
-    // 25K and 5K use four-chip small stacks until they reach a full 20-chip
-    // stack; any remainder stays face-up on the felt in the loose-chip layout.
+    // Lower zone: denomination-separated face-up loose chips only.
     const lowerOrder: Denomination[] = [500000, 100000, 25000, 5000];
     let lowerZ = 1.0;
     lowerOrder.forEach(value=>{
@@ -163,35 +159,11 @@ export default function ChipScene({ counts, enabled }: Props) {
       const denomItems = items.filter(item=>item.d.value===value);
       if (!denomItems.length) return;
 
-      const smallStacks = denomItems.filter(item=>item.stack===4);
       const looseCount = denomItems.reduce((sum,item)=>sum+item.looseCount,0);
-      const isSmallStackDenom = value===25000 || value===5000;
       const perRow=5;
-      const stackPitch=1.42;
-      const rowPitch=1.58;
 
-      // Four-chip stacks: visible vertical stacks, arranged in their own
-      // denomination zone, never mixed with another denomination.
-      if (isSmallStackDenom && smallStacks.length) {
-        const rows=Math.ceil(smallStacks.length/perRow);
-        smallStacks.forEach((item,index)=>{
-          const row=Math.floor(index/perRow);
-          const col=index%perRow;
-          const inRow=Math.min(perRow,smallStacks.length-row*perRow);
-          const x=-((inRow-1)*stackPitch)/2+col*stackPitch;
-          const group=new THREE.Group();
-          const h=.12, gap=.008;
-          for(let j=0;j<4;j++){
-            const chip=makeChip(d);
-            chip.position.y=h/2+j*(h+gap);
-            chip.rotation.y=(j%2)*Math.PI/12;
-            group.add(chip);
-          }
-          group.position.set(x,0,lowerZ+row*rowPitch);
-          scene.add(group);
-        });
-        lowerZ += Math.max(1,rows)*rowPitch + .55;
-      }
+      // Stacks are already rendered together in the upper zone.
+      // Keep this lower zone exclusively for face-up loose chips.
 
       // Loose chips are dealt face-up in a staggered, half-overlap pattern.
       // A small height and tilt variation exposes the chip thickness and edge
