@@ -117,64 +117,70 @@ export default function ChipScene({ counts, enabled }: Props) {
       if (remaining > 0) items.push({ d, stack: 0, seed: di * 1000 + 500, looseCount: remaining });
     });
 
-    // Two clear zones: every completed stack above, every loose remainder below.
-    const stackItems = items.filter(item => item.stack > 0).sort((a,b) => Number(!!b.d.plaque)-Number(!!a.d.plaque));
-    const looseItems = items.filter(item => item.looseCount > 0);
-    const stackGap = .018, stackRowGap = .12, maxRowWidth = 8.7;
+    // Only full 20-chip stacks belong in the upper zone.
+    // Every partial stack and every loose chip belongs in the lower zone.
+    const fullStacks = items.filter(item => item.stack === 20).sort((a,b)=>Number(!!b.d.plaque)-Number(!!a.d.plaque));
+    const lowerItems = items.filter(item => item.stack > 0 && item.stack < 20 || item.looseCount > 0);
+    const maxRowWidth = 8.7;
+    const stackGap = .025, stackRowGap = 1.42;
     const stackRows: DisplayUnit[][] = [];
     let stackRow: DisplayUnit[] = [], stackUsed = 0;
-    stackItems.forEach(item => {
+    fullStacks.forEach(item => {
       const w = item.d.plaque ? 1.48 : 1.32;
       if (stackRow.length && stackUsed + stackGap + w > maxRowWidth) { stackRows.push(stackRow); stackRow=[]; stackUsed=0; }
       stackRow.push(item); stackUsed += (stackRow.length > 1 ? stackGap : 0) + w;
     });
     if (stackRow.length) stackRows.push(stackRow);
-    const stackRowDepth = 1.48;
-    stackRows.forEach((row, ri) => {
-      const rowWidth = row.reduce((sum,item,i)=>sum+(item.d.plaque?1.48:1.32)+(i?stackGap:0),0);
-      let x = -rowWidth/2;
-      row.forEach((item,ui)=>{
-        const group = new THREE.Group();
-        const plaque = !!item.d.plaque, h = plaque ? .105 : .19, gap = plaque ? .012 : .008;
-        for(let j=0;j<item.stack;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
-        group.position.set(x+(plaque?1.48:1.32)/2,0,-1.05-ri*stackRowDepth);
-        scene.add(group);
-        x += (plaque?1.48:1.32)+stackGap;
+    stackRows.forEach((row,ri)=>{
+      const rowWidth=row.reduce((sum,item,i)=>sum+(item.d.plaque?1.48:1.32)+(i?stackGap:0),0);
+      let x=-rowWidth/2;
+      row.forEach(item=>{
+        const group=new THREE.Group(); const plaque=!!item.d.plaque, h=plaque?.105:.19, gap=plaque?.012:.008;
+        for(let j=0;j<20;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
+        const w=plaque?1.48:1.32;
+        group.position.set(x+w/2,0,-1.05-ri*stackRowGap); scene.add(group); x+=w+stackGap;
       });
     });
-    // Loose chips are laid flat in distinct, half-overlapped rows beneath all stacks.
-    const looseGap = .84, looseRowGap = 1.12;
-    const looseRows: typeof looseItems[] = [];
-    let looseRow: typeof looseItems = [], looseWidth = 0;
-    looseItems.forEach(item=>{
-      const w = item.looseCount*looseGap + .48;
-      if(looseRow.length && looseWidth+w+.16>maxRowWidth){looseRows.push(looseRow);looseRow=[];looseWidth=0;}
-      looseRow.push(item);looseWidth += w+.16;
-    });
-    if(looseRow.length)looseRows.push(looseRow);
-    looseRows.forEach((row,ri)=>{
-      const width=row.reduce((sum,item)=>sum+item.looseCount*looseGap+.48,0)+Math.max(0,row.length-1)*.16;
-      let x=-width/2;
-      row.forEach((item,ui)=>{
-        const group=new THREE.Group();
-        for(let j=0;j<item.looseCount;j++){
-          const chip=makeChip(item.d);
-          chip.position.set(j*looseGap,.095,(j%2)*.035);
-          chip.rotation.y=(j%2?-.035:.035);
-          group.add(chip);
-        }
-        group.position.set(x,0,.95+ri*looseRowGap);
-        scene.add(group);
-        x+=item.looseCount*looseGap+.16;
+
+    // Lower zone is grouped by denomination, largest to smallest.
+    const lowerDenoms = DENOMS.filter(d=>enabled.includes(d.value) && lowerItems.some(item=>item.d.value===d.value));
+    const lowerRowGap = 1.48;
+    let lowerRowIndex=0;
+    lowerDenoms.forEach(d=>{
+      const groupItems=lowerItems.filter(item=>item.d.value===d.value);
+      const units=groupItems.map(item=>({item,width:item.looseCount>0 ? 1.32+(item.looseCount-1)*.66 : (item.d.plaque?1.48:1.32)}));
+      let row: typeof units = [], used=0;
+      const rows: typeof units[]=[];
+      units.forEach(unit=>{
+        const gap=.34;
+        if(row.length && used+gap+unit.width>maxRowWidth){rows.push(row);row=[];used=0;}
+        used+=(row.length?gap:0)+unit.width; row.push(unit);
+      });
+      if(row.length)rows.push(row);
+      rows.forEach(r=>{
+        const width=r.reduce((sum,u,i)=>sum+u.width+(i?.34:0),0);
+        let x=-width/2;
+        r.forEach(({item,width:unitWidth})=>{
+          const group=new THREE.Group();
+          const plaque=!!item.d.plaque, h=plaque?.105:.19, gap=plaque?.012:.008;
+          if(item.looseCount>0){
+            for(let j=0;j<item.looseCount;j++){const chip=makeChip(item.d);chip.position.set(j*.66,.095,(j%2)*.018);chip.rotation.y=(j%2?-.018:.018);group.add(chip);}
+          } else {
+            for(let j=0;j<item.stack;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
+          }
+          group.position.set(x+unitWidth/2,0,1.05+lowerRowIndex*lowerRowGap); scene.add(group);
+          x+=unitWidth+.34;
+        });
+        lowerRowIndex++;
       });
     });
-    const totalRows=stackRows.length+looseRows.length;
+    const totalRows=stackRows.length+lowerRowIndex;
     const resize=()=>{
       const w=Math.max(root.clientWidth,320), h=Math.max(root.clientHeight,260);
       renderer.setSize(w,h,false);
       const aspect=w/h;
       const contentW=Math.max(maxRowWidth+0.9,6.4);
-      const contentH=Math.max(totalRows*1.48+1.8,4.8);
+      const contentH=Math.max(totalRows*1.48+2.2,4.8);
       const viewH=Math.max(contentH,contentW/aspect)*1.04;
       camera.left=-viewH*aspect/2; camera.right=viewH*aspect/2;
       camera.top=viewH/2; camera.bottom=-viewH/2;
