@@ -185,7 +185,7 @@ export default function ChipScene({ counts, enabled }: Props) {
               const startX=-((inRow-1)*overlap)/2;
               for(let col=0;col<inRow;col++){
                 const chip=makeChip(item.d);
-                chip.position.set(startX+col*overlap,item.d.plaque?.054:.096,rowIndex*.48);
+                chip.position.set(startX+col*overlap,(item.d.plaque ? .054 : .096),rowIndex*.48);
                 chip.rotation.y=(col%2?-.025:.025);
                 chip.rotation.z=(col%2?-.008:.008);
                 group.add(chip);
