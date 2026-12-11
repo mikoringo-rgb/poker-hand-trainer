@@ -165,29 +165,31 @@ export default function ChipScene({ counts, enabled }: Props) {
       // Stacks are already rendered together in the upper zone.
       // Keep this lower zone exclusively for face-up loose chips.
 
-      // Loose chips are dealt face-up in a staggered, half-overlap pattern.
-      // A small height and tilt variation exposes the chip thickness and edge
-      // inserts, while each denomination remains in its own zone.
+      // Loose chips are dealt face-up in four-chip staggered clusters.
+      // Rows are capped at five chips; adjacent chips overlap by roughly half
+      // their diameter. A slight per-chip lift/tilt exposes the side thickness
+      // and edge inserts without turning the loose layout into vertical stacks.
       if (looseCount>0) {
         const rows=Math.ceil(looseCount/perRow);
-        const chipPitch=.98; // about 26% overlap: edges overlap, denomination labels stay legible
-        const looseRowPitch=1.02;
+        const chipPitch=.68; // approximately 48% overlap for a 1.32-unit chip
+        const looseRowPitch=.78;
         for(let row=0;row<rows;row++){
           const inRow=Math.min(perRow,looseCount-row*perRow);
-          const rowOffset=row%2 ? chipPitch*.34 : 0;
+          const rowOffset=row%2 ? chipPitch*.5 : 0;
           const startX=-((inRow-1)*chipPitch)/2-rowOffset/2;
           for(let col=0;col<inRow;col++){
             const chip=makeChip(d);
             const ordinal=row*perRow+col;
+            const clusterLift=(Math.floor(ordinal/4)%2)*.012;
             chip.position.set(
               startX+col*chipPitch+rowOffset,
-              .072+(ordinal%3)*.018,
+              .072+(ordinal%4)*.012+clusterLift,
               row*looseRowPitch
             );
             chip.rotation.set(
-              (ordinal%2 ? 1 : -1)*.028,
-              (ordinal%3-1)*.012,
-              (ordinal%2 ? -1 : 1)*.035
+              (ordinal%2 ? 1 : -1)*.045,
+              (ordinal%3-1)*.018,
+              (ordinal%2 ? -1 : 1)*.055
             );
             scene.add(chip);
             chip.position.z += lowerZ;
