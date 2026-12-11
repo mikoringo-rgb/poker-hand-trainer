@@ -28,7 +28,14 @@ function calculateTotal(counts: Partial<Record<Denomination, number>>, enabled: 
 function makeQuestion(enabled: Denomination[], maxCount: number): Question {
   const counts = {} as Record<Denomination, number>;
   enabled.forEach((denom) => {
-    counts[denom] = Math.floor(Math.random() * maxCount) + 1;
+    if (denom === 500000) {
+      // 500K plaques are only displayed as complete four-plaque stacks.
+      // Never generate a remainder plaque that can be hidden or miscounted.
+      const maxStacks = Math.max(1, Math.floor(maxCount / 4));
+      counts[denom] = (Math.floor(Math.random() * maxStacks) + 1) * 4;
+    } else {
+      counts[denom] = Math.floor(Math.random() * maxCount) + 1;
+    }
   });
   return { counts, total: calculateTotal(counts, enabled) };
 }
