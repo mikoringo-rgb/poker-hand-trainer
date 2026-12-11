@@ -135,7 +135,7 @@ export default function ChipScene({ counts, enabled }: Props) {
       const rowWidth=row.reduce((sum,item,i)=>sum+(item.d.plaque?1.48:1.32)+(i?stackGap:0),0);
       let x=-rowWidth/2;
       row.forEach(item=>{
-        const group=new THREE.Group(); const plaque=!!item.d.plaque, h=plaque?.105:.19, gap=plaque?.012:.008;
+        const group=new THREE.Group(); const plaque=!!item.d.plaque, h=plaque ? .105 : .19, gap=plaque ? .012 : .008;
         for(let j=0;j<20;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
         const w=plaque?1.48:1.32;
         group.position.set(x+w/2,0,-1.05-ri*stackRowGap); scene.add(group); x+=w+stackGap;
@@ -158,7 +158,7 @@ export default function ChipScene({ counts, enabled }: Props) {
       });
       if(row.length)rows.push(row);
       rows.forEach(r=>{
-        const width=r.reduce((sum,u,i)=>sum+u.width+(i?.34:0),0);
+        const width=r.reduce((sum,u,i)=>sum+u.width+(i ? .34 : 0),0);
         let x=-width/2;
         r.forEach(({item,width:unitWidth})=>{
           const group=new THREE.Group();
