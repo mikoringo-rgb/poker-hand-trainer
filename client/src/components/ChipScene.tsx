@@ -122,27 +122,25 @@ function addStack(scene: THREE.Scene, factory: Factory, stack: Stack, x: number,
 }
 
 function addSpread(scene: THREE.Scene, factory: Factory, d: Denom, count: number, z0: number) {
-  // Loose chips are arranged in visual packets of four: offset, half-overlapped,
-  // with alternating small elevation so the side inserts remain visible.
-  const packetSize = 4, maxPerRow = 5, pitch = .72, rowPitch = 1.02;
-  const packets = Math.ceil(count/packetSize);
-  const packetPositions: {x:number;z:number;members:number}[] = [];
-  for (let p=0;p<packets;p++) {
-    const row = Math.floor(p/maxPerRow), col = p%maxPerRow;
-    const rowCount = Math.min(maxPerRow,packets-row*maxPerRow);
-    packetPositions.push({x:(col-(rowCount-1)/2)*2.65+(row%2?1.15:0),z:z0+row*rowPitch,members:Math.min(4,count-p*4)});
-  }
-  packetPositions.forEach(packet => {
-    for (let i=0;i<packet.members;i++) {
+  // Four-chip packets: each packet is a staggered half-overlap spread.
+  // A row contains at most five individual chips; each packet therefore occupies
+  // its own row so the four-chip grouping remains visually obvious.
+  const packetSize = 4, maxPerRow = 5, chipPitch = .66, rowPitch = 1.08;
+  const packets = Math.ceil(count / packetSize);
+  for (let p = 0; p < packets; p++) {
+    const row = p;
+    const members = Math.min(packetSize, count - p * packetSize);
+    const rowWidth = (members - 1) * chipPitch;
+    const startX = -rowWidth / 2;
+    for (let i = 0; i < members; i++) {
       const chip = factory.make(d);
-      // Each successive chip shifts by half a diameter, like a real loose spread.
-      chip.position.set(packet.x+(i-1.5)*pitch,-.045+i*.018,packet.z+(i%2)*.15);
-      chip.rotation.set((i%2?-.025:.018),(i%2?-.035:.025),(i%2?-.055:.035));
+      chip.position.set(startX + i * chipPitch, -.045 + i * .018, z0 + row * rowPitch + (i % 2) * .13);
+      chip.rotation.set(i % 2 ? -.025 : .018, i % 2 ? -.035 : .025, i % 2 ? -.055 : .035);
       scene.add(chip);
     }
-  });
-  const rows = Math.ceil(packets/maxPerRow);
-  return {rows,depth:Math.max(0,rows-1)*rowPitch+1.05};
+  }
+  const rows = packets;
+  return { rows, depth: Math.max(0, rows - 1) * rowPitch + 1.05 };
 }
 
 function stackRows(layouts: Layout[], mobile: boolean) {
@@ -151,7 +149,7 @@ function stackRows(layouts: Layout[], mobile: boolean) {
   let items:{stack:Stack;width:number;gap:number}[]=[]; let width=0; let previous:Denomination|null=null;
   for (const l of layouts) for (const stack of l.stacks) {
     const w = stack.denom.plaque?1.52:1.38;
-    let gap = items.length?(previous===stack.denom.value?.18:.48):0;
+    let gap = items.length ? (previous === stack.denom.value ? 0.18 : 0.48) : 0;
     if(items.length && width+gap+w>maxWidth){rows.push({items,width});items=[];width=0;gap=0;}
     items.push({stack,width:w,gap});width+=gap+w;previous=stack.denom.value;
   }
