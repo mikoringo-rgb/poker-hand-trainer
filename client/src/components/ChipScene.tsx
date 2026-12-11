@@ -65,7 +65,7 @@ function createChipFactory() {
   const materials: THREE.Material[] = [];
   const textures = new Map<number, THREE.CanvasTexture>();
   const mat = (m: THREE.Material) => { materials.push(m); return m; };
-  const geo = <T extends THREE.BufferGeometry>(g:T) => { geometries.push(g); return g; };
+  const geo = <T extends THREE.BufferGeometry,>(g:T) => { geometries.push(g); return g; };
   const make = (d: Denom) => {
     const group = new THREE.Group();
     if (d.plaque) {
