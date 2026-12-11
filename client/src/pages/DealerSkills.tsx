@@ -79,7 +79,8 @@ export default function DealerSkills() {
     const now = Date.now();
     if (sessionStartedAt === null) setSessionStartedAt(now);
     const started = questionStartedAt ?? now;
-    const expectedTotal = calculateTotal(question.counts, enabled);\n    const isCorrect = Number(answer.replace(/,/g, '')) === expectedTotal;
+    const expectedTotal = calculateTotal(question.counts, enabled);
+    const isCorrect = Number(answer.replace(/,/g, '')) === expectedTotal;
     setAnswered((value) => value + 1);
     if (isCorrect) setCorrect((value) => value + 1);
     setTotalResponseMs((value) => value + (now - started));
