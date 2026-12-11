@@ -3,13 +3,13 @@ import * as THREE from 'three';
 
 type Denomination = 500000 | 100000 | 25000 | 5000;
 type Props = { counts: Record<Denomination, number>; enabled: number[] };
-type Denom = { value: Denomination; label: string; face: number; side: number; edge: number; stackSize: number; plaque?: boolean };
+type Denom = { value: Denomination; label: string; face: number; side: number; edge: number; plaque?: boolean };
 
 const DENOMS: Denom[] = [
-  { value: 500000, label: '500K', face: 0x4a1740, side: 0xb7964d, edge: 0xe7cf8b, stackSize: 4, plaque: true },
-  { value: 100000, label: '100K', face: 0x17191d, side: 0x292b30, edge: 0xf2eee5, stackSize: 10 },
-  { value: 25000, label: '25K', face: 0xb91f2c, side: 0x941824, edge: 0xf2eee5, stackSize: 4 },
-  { value: 5000, label: '5K', face: 0x24658e, side: 0x194d70, edge: 0xf2eee5, stackSize: 4 },
+  { value: 500000, label: '500K', face: 0x4a1740, side: 0xb7964d, edge: 0xe7cf8b, plaque: true },
+  { value: 100000, label: '100K', face: 0x17191d, side: 0x292b30, edge: 0xf2eee5 },
+  { value: 25000, label: '25K', face: 0xb91f2c, side: 0x941824, edge: 0xf2eee5 },
+  { value: 5000, label: '5K', face: 0x24658e, side: 0x194d70, edge: 0xf2eee5 },
 ];
 
 function makeFaceTexture(d: Denom) {
@@ -46,11 +46,11 @@ function makeChip(d: Denom) {
     const side = new THREE.MeshStandardMaterial({ color: d.side, metalness: .62, roughness: .27 });
     const top = new THREE.MeshStandardMaterial({ map: faceTexture, metalness: .18, roughness: .4 });
     const materials = [side, side, top, side, side, side];
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.62, .19, 1.08), materials);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.48, .105, .934), materials);
     body.castShadow = true; body.receiveShadow = true; group.add(body);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.55,.018,1.01), new THREE.MeshStandardMaterial({color:0xe1c16c,metalness:.7,roughness:.25}));
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.43,.012,.884), new THREE.MeshStandardMaterial({color:0xe1c16c,metalness:.7,roughness:.25}));
     trim.position.y=.099; group.add(trim);
-    const inset = new THREE.Mesh(new THREE.BoxGeometry(1.43,.012,.89), top);
+    const inset = new THREE.Mesh(new THREE.BoxGeometry(1.34,.009,.794), top);
     inset.position.y=.11; group.add(inset);
   } else {
     const radius=.66, height=.19;
@@ -99,33 +99,49 @@ export default function ChipScene({ counts, enabled }: Props) {
     const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:'#e9dfce',roughness:.96}));
     ground.rotation.x=-Math.PI/2; ground.position.y=-.105; ground.receiveShadow=true; scene.add(ground);
 
-    const items:{d:Denom;stack:number;loose:boolean;seed:number}[]=[];
-    DENOMS.filter(d=>enabled.includes(d.value)).forEach((d,di)=>{
-      const n=counts[d.value]||0;
-      const full=Math.floor(n/d.stackSize), loose=n%d.stackSize;
-      for(let i=0;i<full;i++)items.push({d,stack:d.stackSize,loose:false,seed:di*97+i});
-      for(let i=0;i<loose;i++)items.push({d,stack:1,loose:true,seed:di*97+full+i+31});
+    type DisplayUnit = { d: Denom; stack: number; seed: number; loose: boolean };
+    const items: DisplayUnit[] = [];
+    DENOMS.filter(d => enabled.includes(d.value)).forEach((d, di) => {
+      let remaining = counts[d.value] || 0;
+      const fullStacks = Math.floor(remaining / 20);
+      for (let i = 0; i < fullStacks; i++) items.push({ d, stack: 20, seed: di * 1000 + i, loose: false });
+      remaining %= 20;
+      if (d.value === 100000) {
+        const tens = Math.floor(remaining / 10);
+        for (let i = 0; i < tens; i++) items.push({ d, stack: 10, seed: di * 1000 + 100 + i, loose: false });
+        remaining %= 10;
+        const fives = Math.floor(remaining / 5);
+        for (let i = 0; i < fives; i++) items.push({ d, stack: 5, seed: di * 1000 + 200 + i, loose: false });
+        remaining %= 5;
+      } else {
+        const fours = Math.floor(remaining / 4);
+        for (let i = 0; i < fours; i++) items.push({ d, stack: 4, seed: di * 1000 + 300 + i, loose: false });
+        remaining %= 4;
+      }
+      for (let i = 0; i < remaining; i++) items.push({ d, stack: 1, seed: di * 1000 + 500 + i, loose: true });
     });
 
-    // Pack objects into a compact, mixed tabletop layout instead of four denomination rows.
-    const columns=Math.min(6,Math.max(3,Math.ceil(Math.sqrt(items.length*1.35))));
-    const rows=Math.ceil(items.length/columns);
-    const cellX=1.92, cellZ=1.72;
-    const offset=(items.length%2)*.11;
-    items.forEach((item,index)=>{
-      const group=new THREE.Group();
-      for(let j=0;j<item.stack;j++){
-        const chip=makeChip(item.d);
-        chip.position.y=(item.d.plaque?.105:.105)+j*(item.d.plaque?.145:.19);
-        chip.rotation.y=(item.seed%5)*.045;
+    // Complete stacks use one compact tabletop footprint; only leftover singles
+    // are laid out individually. Mix denominations and stagger alternate rows.
+    const columns = Math.max(2, Math.min(5, Math.ceil(Math.sqrt(items.length * 1.35))));
+    const rows = Math.ceil(items.length / columns);
+    const cellX = 1.72, cellZ = 1.58;
+    items.forEach((item, index) => {
+      const group = new THREE.Group();
+      const isPlaque = !!item.d.plaque;
+      const chipHeight = isPlaque ? .105 : .19;
+      const verticalGap = isPlaque ? .018 : .012;
+      for (let j = 0; j < item.stack; j++) {
+        const chip = makeChip(item.d);
+        chip.position.y = chipHeight / 2 + j * (chipHeight + verticalGap);
+        chip.rotation.y = item.loose ? (item.seed % 4) * .035 : 0;
         group.add(chip);
       }
-      const col=index%columns, row=Math.floor(index/columns);
-      const x=(col-(columns-1)/2)*cellX + (row%2)*.22;
-      const z=(row-(rows-1)/2)*cellZ+offset;
-      group.position.set(x,0,z);
-      group.rotation.y=((item.seed%3)-1)*.12;
-      group.rotation.x=((item.seed%3)-1)*.025;
+      const col = index % columns, row = Math.floor(index / columns);
+      const x = (col - (columns - 1) / 2) * cellX + (row % 2) * .18;
+      const z = (row - (rows - 1) / 2) * cellZ;
+      group.position.set(x, 0, z);
+      group.rotation.y = item.loose ? ((item.seed % 5) - 2) * .12 : ((item.seed % 3) - 1) * .035;
       scene.add(group);
     });
 
@@ -133,9 +149,9 @@ export default function ChipScene({ counts, enabled }: Props) {
       const w=Math.max(root.clientWidth,320), h=Math.max(root.clientHeight,260);
       renderer.setSize(w,h,false);
       const aspect=w/h;
-      const contentW=Math.max(columns*cellX+1.8,6.4);
-      const contentH=Math.max(rows*cellZ+1.8,4.0);
-      const viewH=Math.max(contentH,contentW/aspect)*1.12;
+      const contentW=Math.max(columns*cellX+1.2,5.8);
+      const contentH=Math.max(rows*cellZ+1.2,3.4);
+      const viewH=Math.max(contentH,contentW/aspect)*1.04;
       camera.left=-viewH*aspect/2; camera.right=viewH*aspect/2;
       camera.top=viewH/2; camera.bottom=-viewH/2;
       camera.position.set(0,Math.max(10,viewH*1.35),Math.max(12,viewH*1.55));
