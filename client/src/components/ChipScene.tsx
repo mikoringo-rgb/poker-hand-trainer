@@ -61,7 +61,7 @@ function makeChip(d: Denom) {
     // Real edge inserts around the chip circumference.
     for(let i=0;i<12;i++){
       const a=(i/12)*Math.PI*2;
-      const insert=new THREE.Mesh(new THREE.BoxGeometry(.15,.105,.045),new THREE.MeshStandardMaterial({color:d.edge,roughness:.42}));
+      const insert=new THREE.Mesh(new THREE.BoxGeometry(.17,.168,.052),new THREE.MeshStandardMaterial({color:d.edge,roughness:.42}));
       insert.position.set(Math.sin(a)*(radius+.008),0,Math.cos(a)*(radius+.008));
       insert.rotation.y=a;
       insert.castShadow=true; group.add(insert);
@@ -135,7 +135,7 @@ export default function ChipScene({ counts, enabled }: Props) {
       const rowWidth=row.reduce((sum,item,i)=>sum+(item.d.plaque?1.48:1.32)+(i?stackGap:0),0);
       let x=-rowWidth/2;
       row.forEach(item=>{
-        const group=new THREE.Group(); const plaque=!!item.d.plaque, h=plaque ? .105 : .19, gap=plaque ? .012 : .008;
+        const group=new THREE.Group(); const plaque=!!item.d.plaque, h=plaque ? .105 : .19, gap=plaque ? .012 : .024;
         for(let j=0;j<20;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
         const w=plaque?1.48:1.32;
         group.position.set(x+w/2,0,-1.05-ri*stackRowGap); scene.add(group); x+=w+stackGap;
@@ -162,7 +162,7 @@ export default function ChipScene({ counts, enabled }: Props) {
         let x=-width/2;
         r.forEach(({item,width:unitWidth})=>{
           const group=new THREE.Group();
-          const plaque=!!item.d.plaque, h=plaque?.105:.19, gap=plaque?.012:.008;
+          const plaque=!!item.d.plaque, h=plaque ? .105 : .19, gap=plaque ? .012 : .024;
           if(item.looseCount>0){
             for(let j=0;j<item.looseCount;j++){const chip=makeChip(item.d);chip.position.set(j*.66,.095,(j%2)*.018);chip.rotation.y=(j%2?-.018:.018);group.add(chip);}
           } else {
