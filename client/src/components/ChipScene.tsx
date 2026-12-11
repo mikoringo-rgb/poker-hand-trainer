@@ -153,8 +153,9 @@ export default function ChipScene({ counts, enabled }: Props) {
         const perRow = item.d.value === 100000 ? 5 : 4;
         const rowCount = Math.ceil(item.looseCount / perRow);
         const widestRow = Math.min(item.looseCount, perRow);
+        const halfChipPitch = item.d.plaque ? 1.06 : .92;
         const width = item.looseCount > 0
-          ? chipWidth + (widestRow - 1) * .56
+          ? chipWidth + (widestRow - 1) * halfChipPitch
           : chipWidth;
         return { item, width, looseRows: rowCount, perRow };
       });
@@ -178,16 +179,16 @@ export default function ChipScene({ counts, enabled }: Props) {
             // edge inserts and contact shadows remain visible.
             const count=item.looseCount;
             const rowLimit=perRow;
-            const overlap=item.d.plaque ? .88 : .56;
+            const pitch=item.d.plaque ? 1.06 : .92;
+            const rowPitch=item.d.plaque ? .92 : .86;
             const rows=Math.ceil(count/rowLimit);
             for(let rowIndex=0;rowIndex<rows;rowIndex++){
               const inRow=Math.min(rowLimit,count-rowIndex*rowLimit);
-              const startX=-((inRow-1)*overlap)/2;
+              const startX=-((inRow-1)*pitch)/2 + (rowIndex % 2 ? pitch/2 : 0);
               for(let col=0;col<inRow;col++){
                 const chip=makeChip(item.d);
-                chip.position.set(startX+col*overlap,(item.d.plaque ? .054 : .096),rowIndex*.48);
-                chip.rotation.y=(col%2?-.025:.025);
-                chip.rotation.z=(col%2?-.008:.008);
+                chip.position.set(startX+col*pitch,(item.d.plaque ? .054 : .096),rowIndex*rowPitch);
+                chip.rotation.y=(col%2?-.018:.018);
                 group.add(chip);
               }
             }
