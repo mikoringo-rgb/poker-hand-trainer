@@ -49,7 +49,7 @@ export function decomposeDenomination(d: Denom, count: number): DenominationLayo
     remaining -= 4;
     groupIndex += 1;
   }
-  return { denomination: d, stacks: stacks.filter((unit) => unit.size > 0), spread: (groupIndex - Math.floor((groupIndex + 1) / 2)) * 4 + remaining };
+  return { denomination: d, stacks: stacks.filter((unit) => unit.size > 0), spread: Math.floor(groupIndex / 2) * 4 + remaining };
 }
 
 function makeFaceTexture(d: Denom) {
