@@ -146,7 +146,18 @@ export default function ChipScene({ counts, enabled }: Props) {
     let lowerRowIndex=0;
     lowerDenoms.forEach(d=>{
       const groupItems=lowerItems.filter(item=>item.d.value===d.value);
-      const units=groupItems.map(item=>({item,width:item.looseCount>0 ? 1.32+(item.looseCount-1)*.66 : (item.d.plaque?1.48:1.32)}));
+      const units=groupItems.map(item=>{
+        const chipWidth = item.d.plaque ? 1.48 : 1.32;
+        // Half-stacked 100K chips are dealt in rows of five. A sixth chip
+        // starts a second row instead of stretching the first row off the felt.
+        const perRow = item.d.value === 100000 ? 5 : 4;
+        const rowCount = Math.ceil(item.looseCount / perRow);
+        const widestRow = Math.min(item.looseCount, perRow);
+        const width = item.looseCount > 0
+          ? chipWidth + (widestRow - 1) * .56
+          : chipWidth;
+        return { item, width, looseRows: rowCount, perRow };
+      });
       let row: typeof units = [], used=0;
       const rows: typeof units[]=[];
       units.forEach(unit=>{
@@ -158,22 +169,27 @@ export default function ChipScene({ counts, enabled }: Props) {
       rows.forEach(r=>{
         const width=r.reduce((sum,u,i)=>sum+u.width+(i ? .34 : 0),0);
         let x=-width/2;
-        r.forEach(({item,width:unitWidth})=>{
+        r.forEach(({item,width:unitWidth,perRow})=>{
           const group=new THREE.Group();
           const plaque=!!item.d.plaque, h=plaque ? .105 : .19, gap=plaque ? .012 : .024;
           if(item.looseCount>0){
-            // Loose chips are dealt as a low, overlapping fan on the felt,
-            // not as evenly spaced flat tokens. This exposes the cylindrical
-            // sidewall, edge inserts and contact shadow of each piece.
-            const plaqueOverlap = item.d.plaque ? .88 : .76;
-            const count = item.looseCount;
-            const start = -((count - 1) * plaqueOverlap) / 2;
-            for(let j=0;j<count;j++){
-              const chip=makeChip(item.d);
-              chip.position.set(start+j*plaqueOverlap, item.d.plaque ? .054 : .096, (j%2 ? -.055 : .055));
-              chip.rotation.y = (j%2 ? -.035 : .035);
-              chip.rotation.z = (j%2 ? -.012 : .012);
-              group.add(chip);
+            // Half-stacks stay visibly three-dimensional: each chip is a real
+            // cylinder, slightly overlapping its neighbour so the sidewall,
+            // edge inserts and contact shadows remain visible.
+            const count=item.looseCount;
+            const rowLimit=perRow;
+            const overlap=item.d.plaque ? .88 : .56;
+            const rows=Math.ceil(count/rowLimit);
+            for(let rowIndex=0;rowIndex<rows;rowIndex++){
+              const inRow=Math.min(rowLimit,count-rowIndex*rowLimit);
+              const startX=-((inRow-1)*overlap)/2;
+              for(let col=0;col<inRow;col++){
+                const chip=makeChip(item.d);
+                chip.position.set(startX+col*overlap,item.d.plaque?.054:.096,rowIndex*.48);
+                chip.rotation.y=(col%2?-.025:.025);
+                chip.rotation.z=(col%2?-.008:.008);
+                group.add(chip);
+              }
             }
           } else {
             for(let j=0;j<item.stack;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
