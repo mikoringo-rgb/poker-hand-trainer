@@ -16,15 +16,21 @@ const DENOMINATIONS: DenominationConfig[] = [
 type Question = { counts: Record<Denomination, number>; total: number };
 const formatMoney = (value: number) => value.toLocaleString('en-US');
 
+function calculateTotal(counts: Partial<Record<Denomination, number>>, enabled: Denomination[]): number {
+  // Calculate from the same denomination counts passed to the 3D renderer.
+  // Do not maintain a separate running total that could drift from the display.
+  return enabled.reduce((sum, denomination) => {
+    const count = counts[denomination] ?? 0;
+    return sum + denomination * count;
+  }, 0);
+}
+
 function makeQuestion(enabled: Denomination[], maxCount: number): Question {
   const counts = {} as Record<Denomination, number>;
-  let total = 0;
   enabled.forEach((denom) => {
-    const count = Math.floor(Math.random() * maxCount) + 1;
-    counts[denom] = count;
-    total += denom * count;
+    counts[denom] = Math.floor(Math.random() * maxCount) + 1;
   });
-  return { counts, total };
+  return { counts, total: calculateTotal(counts, enabled) };
 }
 
 
@@ -73,7 +79,7 @@ export default function DealerSkills() {
     const now = Date.now();
     if (sessionStartedAt === null) setSessionStartedAt(now);
     const started = questionStartedAt ?? now;
-    const isCorrect = Number(answer.replace(/,/g, '')) === question.total;
+    const expectedTotal = calculateTotal(question.counts, enabled);\n    const isCorrect = Number(answer.replace(/,/g, '')) === expectedTotal;
     setAnswered((value) => value + 1);
     if (isCorrect) setCorrect((value) => value + 1);
     setTotalResponseMs((value) => value + (now - started));
@@ -145,7 +151,7 @@ export default function DealerSkills() {
           <div className="dealer-answer">
             <label htmlFor="dealer-answer">籌碼總額</label>
             <div className="dealer-answer-row"><span className="dealer-currency">$</span><input id="dealer-answer" inputMode="numeric" type="text" placeholder="輸入總金額" value={answer} onFocus={startQuestion} onChange={(event) => { setAnswer(event.target.value.replace(/[^0-9,]/g, '')); startQuestion(); }} onKeyDown={(event) => { if (event.key === 'Enter') feedback ? nextQuestion() : submitAnswer(); }} disabled={!!feedback || sessionComplete} /><button onClick={feedback ? nextQuestion : submitAnswer} disabled={!answer.trim() || enabled.length === 0 || sessionComplete}>{feedback ? '下一題' : '確認答案'}</button></div>
-            {feedback && <div className={`dealer-feedback ${feedback}`}>{feedback === 'correct' ? '回答正確' : `答案不正確，正確金額為 $${formatMoney(question.total)}`}</div>}
+            {feedback && <div className={`dealer-feedback ${feedback}`}>{feedback === 'correct' ? '回答正確' : `答案不正確，正確金額為 $${formatMoney(calculateTotal(question.counts, enabled))}`}</div>}
             {!feedback && <p className="dealer-hint">確認金額後送出答案。每次練習共 20 題。</p>}
           </div>
         </section>
