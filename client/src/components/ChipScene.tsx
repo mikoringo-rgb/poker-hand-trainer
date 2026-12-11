@@ -152,10 +152,10 @@ export default function ChipScene({ counts, enabled }: Props) {
       });
     });
 
-    // Lower zone: loose 500K/100K remainder first, then 25K, then 5K.
-    // 25K and 5K are always half-stacked flat: five chips per row,
-    // overlapping by roughly 40%, with a small height step so the sidewalls
-    // remain visible. They are never converted into vertical chip columns.
+    // Lower zone: 500K/100K loose remainder, followed by 25K and 5K.
+    // For 25K and 5K, represent each four-chip half-stack as four real
+    // face-up 3D chips, staggered diagonally so the edge spots remain visible.
+    // Keep each denomination in its own rows, five chips per row maximum.
     const lowerOrder: Denomination[] = [500000, 100000, 25000, 5000];
     let lowerZ = 1.0;
     lowerOrder.forEach(value=>{
@@ -168,27 +168,28 @@ export default function ChipScene({ counts, enabled }: Props) {
         ? count
         : items.filter(item=>item.d.value===value).reduce((sum,item)=>sum+item.looseCount,0);
       if (!looseCount) return;
+
+      const group = new THREE.Group();
       const perRow = 5;
       const rows = Math.ceil(looseCount / perRow);
-      const pitch = isHalfStackDenom ? .78 : 1.38;
-      const rowPitch = 1.12;
-      const group = new THREE.Group();
+      const chipPitch = isHalfStackDenom ? .79 : 1.38;
+      const rowPitch = 1.35;
       for(let rowIndex=0;rowIndex<rows;rowIndex++){
         const inRow=Math.min(perRow,looseCount-rowIndex*perRow);
-        const startX=-((inRow-1)*pitch)/2;
+        const startX=-((inRow-1)*chipPitch)/2;
         for(let col=0;col<inRow;col++){
           const chip=makeChip(d);
-          // Half-stack presentation: adjacent chips overlap, and each chip
-          // rises slightly across the row to expose its real 3D edge.
-          const lift = isHalfStackDenom ? col*.018 : 0;
-          chip.position.set(startX+col*pitch,.066+lift,rowIndex*rowPitch);
-          chip.rotation.y=isHalfStackDenom ? (col%2?-.018:.018) : 0;
+          // A four-chip half-stack has a visible stepped profile:
+          // each chip overlaps its neighbor while sitting slightly higher.
+          const step = isHalfStackDenom ? .035 : 0;
+          chip.position.set(startX+col*chipPitch,.066+col*step,rowIndex*rowPitch);
+          chip.rotation.y=isHalfStackDenom ? (col%2?-.012:.012) : 0;
           group.add(chip);
         }
       }
       group.position.set(0,0,lowerZ);
       scene.add(group);
-      lowerZ += Math.max(1,rows-1)*rowPitch + (isHalfStackDenom ? 1.65 : 1.35);
+      lowerZ += Math.max(1,rows-1)*rowPitch + (isHalfStackDenom ? 1.7 : 1.35);
     });
 
     const resize=()=>{
