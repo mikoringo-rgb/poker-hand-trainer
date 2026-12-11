@@ -249,7 +249,7 @@ export default function ChipScene({counts,enabled}:Props){
     const hasLarge=large.some(l=>l.stacks.length),hasMedium=medium.some(l=>l.stacks.length);
     const hasLoose=layouts.some(l=>l.loose>0);
     if(hasLarge)placeStackZone(scene,factory.make,large,{x:-2.45,z:-1.15},true);
-    if(hasMedium)placeStackZone(scene,factory.make,medium,{x:hasLarge?.15:-2.45,z:-1.15},false);
+    if(hasMedium)placeStackZone(scene,factory.make,medium,{x:hasLarge ? 0.15 : -2.45,z:-1.15},false);
     if(hasLoose)placeLooseZone(scene,factory.make,layouts,{x:-2.8,z:1.25});
 
     const camera=new THREE.OrthographicCamera(-4,4,2.5,-2.5,.1,100);
