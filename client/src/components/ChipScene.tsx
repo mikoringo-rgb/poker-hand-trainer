@@ -49,9 +49,9 @@ function makeChip(d: Denom) {
     const body = new THREE.Mesh(new THREE.BoxGeometry(1.48, .105, .934), materials);
     body.castShadow = true; body.receiveShadow = true; group.add(body);
     const trim = new THREE.Mesh(new THREE.BoxGeometry(1.43,.012,.884), new THREE.MeshStandardMaterial({color:0xe1c16c,metalness:.7,roughness:.25}));
-    trim.position.y=.099; group.add(trim);
+    trim.position.y=.055; group.add(trim);
     const inset = new THREE.Mesh(new THREE.BoxGeometry(1.34,.009,.794), top);
-    inset.position.y=.11; group.add(inset);
+    inset.position.y=.061; group.add(inset);
   } else {
     const radius=.66, height=.19;
     const side = new THREE.MeshStandardMaterial({color:d.side,metalness:.22,roughness:.32});
