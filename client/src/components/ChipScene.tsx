@@ -198,11 +198,11 @@ export default function ChipScene({ counts, enabled }: Props) {
       // inserts, while each denomination remains in its own zone.
       if (looseCount>0) {
         const rows=Math.ceil(looseCount/perRow);
-        const chipPitch=.74; // about 44% overlap for a 1.32-unit chip
-        const looseRowPitch=.82;
+        const chipPitch=.98; // about 26% overlap: edges overlap, denomination labels stay legible
+        const looseRowPitch=1.02;
         for(let row=0;row<rows;row++){
           const inRow=Math.min(perRow,looseCount-row*perRow);
-          const rowOffset=row%2 ? chipPitch*.48 : 0;
+          const rowOffset=row%2 ? chipPitch*.34 : 0;
           const startX=-((inRow-1)*chipPitch)/2-rowOffset/2;
           for(let col=0;col<inRow;col++){
             const chip=makeChip(d);
