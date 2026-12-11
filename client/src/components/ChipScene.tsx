@@ -115,15 +115,19 @@ export default function ChipScene({ counts, enabled }: Props) {
       if (remaining > 0) items.push({ d, stack: 0, seed: di * 1000 + 500, looseCount: remaining });
     });
 
-    // Every pre-counted stack (20 / 10 / 4 chips) belongs in the upper zone.
-    // Only chips that are actually spread out belong in the lower zone.
-    const fullStacks = items.filter(item => item.stack > 0).sort((a,b)=>Number(!!b.d.plaque)-Number(!!a.d.plaque) || b.d.value-a.d.value);
-    const lowerItems = items.filter(item => item.looseCount > 0);
+    // Upper zone: only the primary stacks/plaque stacks (500K and 100K).
+    // 25K and 5K are always dealt flat on the felt, even when they form
+    // groups of four; they must never appear above the larger denominations.
+    const upperStacks = items
+      .filter(item => item.stack > 0 && (item.d.value === 500000 || item.d.value === 100000))
+      .sort((a,b)=>Number(!!b.d.plaque)-Number(!!a.d.plaque) || b.d.value-a.d.value);
+
+    const lowerDenoms = DENOMS.filter(d => enabled.includes(d.value) && (counts[d.value] || 0) > 0 && (d.value === 25000 || d.value === 5000 || items.some(item => item.d.value === d.value && item.looseCount > 0)));
     const maxRowWidth = 8.7;
-    const stackGap = .025, stackRowGap = 1.42;
+    const stackGap = .08, stackRowGap = 1.5;
     const stackRows: DisplayUnit[][] = [];
     let stackRow: DisplayUnit[] = [], stackUsed = 0;
-    fullStacks.forEach(item => {
+    upperStacks.forEach(item => {
       const w = item.d.plaque ? 1.48 : 1.32;
       if (stackRow.length && stackUsed + stackGap + w > maxRowWidth) { stackRows.push(stackRow); stackRow=[]; stackUsed=0; }
       stackRow.push(item); stackUsed += (stackRow.length > 1 ? stackGap : 0) + w;
@@ -133,78 +137,52 @@ export default function ChipScene({ counts, enabled }: Props) {
       const rowWidth=row.reduce((sum,item,i)=>sum+(item.d.plaque?1.48:1.32)+(i?stackGap:0),0);
       let x=-rowWidth/2;
       row.forEach(item=>{
-        const group=new THREE.Group(); const plaque=!!item.d.plaque, h=plaque ? .105 : .12, gap=plaque ? .012 : .008;
-        for(let j=0;j<item.stack;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);if(!plaque) chip.rotation.y=(j%2)*Math.PI/12;group.add(chip);}
+        const group=new THREE.Group();
+        const plaque=!!item.d.plaque, h=plaque ? .105 : .12, gap=plaque ? .012 : .008;
+        for(let j=0;j<item.stack;j++){
+          const chip=makeChip(item.d);
+          chip.position.y=h/2+j*(h+gap);
+          if(!plaque) chip.rotation.y=(j%2)*Math.PI/12;
+          group.add(chip);
+        }
         const w=plaque?1.48:1.32;
-        group.position.set(x+w/2,0,-1.05-ri*stackRowGap); scene.add(group); x+=w+stackGap;
+        group.position.set(x+w/2,0,-1.0-ri*stackRowGap);
+        scene.add(group);
+        x+=w+stackGap;
       });
     });
 
-    // Lower zone contains only loose chips, grouped by denomination, largest to smallest.
-    const lowerDenoms = DENOMS.filter(d=>enabled.includes(d.value) && lowerItems.some(item=>item.d.value===d.value));
-    const lowerRowGap = 1.12;
-    let lowerZ = 1.05;
+    // Lower zone: all 25K/5K chips are individually visible and arranged
+    // denomination-by-denomination, five per row. Remaining loose chips of
+    // 500K/100K also sit here, with a clear gap between denominations.
+    let lowerZ = 1.0;
     lowerDenoms.forEach(d=>{
-      const groupItems=lowerItems.filter(item=>item.d.value===d.value);
-      const units=groupItems.map(item=>{
-        const chipWidth = item.d.plaque ? 1.48 : 1.32;
-        // Half-stacked 100K chips are dealt in rows of five. A sixth chip
-        // starts a second row instead of stretching the first row off the felt.
-        const perRow = 5;
-        const rowCount = Math.ceil(item.looseCount / perRow);
-        const widestRow = Math.min(item.looseCount, perRow);
-        const halfChipPitch = item.d.plaque ? 1.18 : 1.02;
-        const width = item.looseCount > 0
-          ? chipWidth + (widestRow - 1) * halfChipPitch
-          : chipWidth;
-        return { item, width, looseRows: rowCount, perRow };
-      });
-      let row: typeof units = [], used=0;
-      const rows: typeof units[]=[];
-      units.forEach(unit=>{
-        const gap=.78;
-        if(row.length && used+gap+unit.width>maxRowWidth){rows.push(row);row=[];used=0;}
-        used+=(row.length?gap:0)+unit.width; row.push(unit);
-      });
-      if(row.length)rows.push(row);
-      const denominationRows = Math.max(...units.map(unit=>unit.looseRows));
-      rows.forEach(r=>{
-        const width=r.reduce((sum,u,i)=>sum+u.width+(i ? .34 : 0),0);
-        let x=-width/2;
-        r.forEach(({item,width:unitWidth,perRow})=>{
-          const group=new THREE.Group();
-          const plaque=!!item.d.plaque, h=plaque ? .105 : .19, gap=plaque ? .012 : .024;
-          if(item.looseCount>0){
-            // Half-stacks stay visibly three-dimensional: each chip is a real
-            // cylinder, slightly overlapping its neighbour so the sidewall,
-            // edge inserts and contact shadows remain visible.
-            const count=item.looseCount;
-            const rowLimit=perRow;
-            const pitch=item.d.plaque ? 1.18 : 1.02;
-            const rowPitch=item.d.plaque ? 1.22 : 1.12;
-            const rows=Math.ceil(count/rowLimit);
-            for(let rowIndex=0;rowIndex<rows;rowIndex++){
-              const inRow=Math.min(rowLimit,count-rowIndex*rowLimit);
-              const startX=-((inRow-1)*pitch)/2 + (rowIndex % 2 ? pitch/2 : 0);
-              for(let col=0;col<inRow;col++){
-                const chip=makeChip(item.d);
-                chip.position.set(startX+col*pitch,(item.d.plaque ? .054 : .096),rowIndex*rowPitch);
-                chip.rotation.y=(col%2?-.018:.018);
-                group.add(chip);
-              }
-            }
-          } else {
-            for(let j=0;j<item.stack;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
-          }
-          group.position.set(x+unitWidth/2,0,lowerZ); scene.add(group);
-          x+=unitWidth+.78;
-        });
-      });
-      // Reserve the full depth of this denomination's half-stack rows, then
-      // add a clear felt gap before the next denomination starts.
-      lowerZ += denominationRows * lowerRowGap + 0.92;
+      const count = counts[d.value] || 0;
+      const isFlatDenom = d.value === 25000 || d.value === 5000;
+      const looseCount = isFlatDenom ? count : items.filter(item=>item.d.value===d.value).reduce((sum,item)=>sum+item.looseCount,0);
+      if (!looseCount) return;
+      const perRow = 5;
+      const rows = Math.ceil(looseCount / perRow);
+      const pitch = 1.02;
+      const rowPitch = 1.12;
+      const group = new THREE.Group();
+      for(let rowIndex=0;rowIndex<rows;rowIndex++){
+        const inRow=Math.min(perRow,looseCount-rowIndex*perRow);
+        const startX=-((inRow-1)*pitch)/2 + (rowIndex % 2 ? pitch/2 : 0);
+        for(let col=0;col<inRow;col++){
+          const chip=makeChip(d);
+          // Slightly staggered, low profile, physically 3D chips with
+          // visible sidewalls and edge inserts; no coin-like flat circles.
+          chip.position.set(startX+col*pitch,.066,rowIndex*rowPitch);
+          chip.rotation.y=(col%2?-.025:.025);
+          group.add(chip);
+        }
+      }
+      group.position.set(0,0,lowerZ);
+      scene.add(group);
+      lowerZ += Math.max(1,rows-1)*rowPitch + 1.35;
     });
-    const lowerRowIndex = Math.max(0, Math.ceil((lowerZ - 1.05) / lowerRowGap));
+
     const resize=()=>{
       const w=Math.max(root.clientWidth,320), h=Math.max(root.clientHeight,260);
       renderer.setSize(w,h,false);
@@ -247,7 +225,7 @@ export default function ChipScene({ counts, enabled }: Props) {
       const contentH=Math.max(.1,max.y-min.y);
       // Fill roughly 88% of the available viewport while preserving a
       // small safety margin for shadows and edge chips.
-      const fill=1.14;
+      const fill=1.42;
       const viewH=Math.max(contentH,contentW/aspect)*fill;
       camera.left=-viewH*aspect/2;
       camera.right=viewH*aspect/2;
