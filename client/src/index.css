@@ -842,3 +842,12 @@
   .dealer-table-felt{height:275px!important;min-height:275px!important}
   .dealer-three-scene{min-height:275px}
 }
+
+
+/* Chip viewport: give the auto-framed arrangement enough room on phones */
+.dealer-table-felt{height:380px!important;min-height:380px!important}
+.dealer-three-scene{min-height:380px}
+@media(max-width:560px){
+  .dealer-table-felt{height:350px!important;min-height:350px!important}
+  .dealer-three-scene{min-height:350px}
+}
