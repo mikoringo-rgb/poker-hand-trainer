@@ -193,18 +193,30 @@ export default function ChipScene({ counts, enabled }: Props) {
         lowerZ += Math.max(1,rows)*rowPitch + .55;
       }
 
-      // Loose chips remain face-up and staggered/overlapping, five per row.
+      // Loose chips are dealt face-up in a staggered, half-overlap pattern.
+      // A small height and tilt variation exposes the chip thickness and edge
+      // inserts, while each denomination remains in its own zone.
       if (looseCount>0) {
         const rows=Math.ceil(looseCount/perRow);
-        const chipPitch=1.02;
-        const looseRowPitch=1.34;
+        const chipPitch=.74; // about 44% overlap for a 1.32-unit chip
+        const looseRowPitch=.82;
         for(let row=0;row<rows;row++){
           const inRow=Math.min(perRow,looseCount-row*perRow);
-          const startX=-((inRow-1)*chipPitch)/2;
+          const rowOffset=row%2 ? chipPitch*.48 : 0;
+          const startX=-((inRow-1)*chipPitch)/2-rowOffset/2;
           for(let col=0;col<inRow;col++){
             const chip=makeChip(d);
-            chip.position.set(startX+col*chipPitch,.066,row*looseRowPitch);
-            chip.rotation.y=(col%2?-.012:.012);
+            const ordinal=row*perRow+col;
+            chip.position.set(
+              startX+col*chipPitch+rowOffset,
+              .072+(ordinal%3)*.018,
+              row*looseRowPitch
+            );
+            chip.rotation.set(
+              (ordinal%2 ? 1 : -1)*.028,
+              (ordinal%3-1)*.012,
+              (ordinal%2 ? -1 : 1)*.035
+            );
             scene.add(chip);
             chip.position.z += lowerZ;
           }
