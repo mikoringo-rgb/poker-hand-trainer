@@ -205,18 +205,34 @@ export default function ChipScene({ counts, enabled }: Props) {
       lowerZ += denominationRows * lowerRowGap + 0.92;
     });
     const lowerRowIndex = Math.max(0, Math.ceil((lowerZ - 1.05) / lowerRowGap));
-    const totalRows=stackRows.length+lowerRowIndex;
     const resize=()=>{
       const w=Math.max(root.clientWidth,320), h=Math.max(root.clientHeight,260);
       renderer.setSize(w,h,false);
       const aspect=w/h;
-      const contentW=Math.max(maxRowWidth+0.9,6.4);
-      const contentH=Math.max(totalRows*1.48+2.2,4.8);
-      const viewH=Math.max(contentH,contentW/aspect)*1.04;
-      camera.left=-viewH*aspect/2; camera.right=viewH*aspect/2;
-      camera.top=viewH/2; camera.bottom=-viewH/2;
-      camera.position.set(Math.max(4,viewH*.34),Math.max(8,viewH*1.05),Math.max(10,viewH*1.52));
-      camera.lookAt(0,.15,0); camera.updateProjectionMatrix();
+
+      // Frame the actual rendered chip arrangement instead of reserving a
+      // fixed oversized virtual table. This makes small layouts zoom in and
+      // dense layouts scale down only as much as necessary.
+      const bounds=new THREE.Box3();
+      scene.updateMatrixWorld(true);
+      scene.traverse(object=>{
+        if(object instanceof THREE.Mesh && object!==ground) {
+          bounds.expandByObject(object);
+        }
+      });
+      if(bounds.isEmpty()) return;
+      const center=bounds.getCenter(new THREE.Vector3());
+      const sphere=bounds.getBoundingSphere(new THREE.Sphere());
+      const fitPadding=1.12;
+      const viewH=Math.max(2.4,(sphere.radius*2*fitPadding)/Math.min(1,aspect));
+      camera.left=-viewH*aspect/2;
+      camera.right=viewH*aspect/2;
+      camera.top=viewH/2;
+      camera.bottom=-viewH/2;
+      const direction=new THREE.Vector3(.22,.62,1).normalize();
+      camera.position.copy(center).addScaledVector(direction,viewH*1.65);
+      camera.lookAt(center);
+      camera.updateProjectionMatrix();
       renderer.render(scene,camera);
     };
     const observer=new ResizeObserver(resize); observer.observe(root); resize();
