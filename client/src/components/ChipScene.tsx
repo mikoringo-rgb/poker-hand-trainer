@@ -101,35 +101,150 @@ function createChipFactory() {
   return { make, dispose:()=>{geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());} };
 }
 
-function addStack(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,size:number,x:number,z:number){
-  const stack=new THREE.Group();
-  const thickness=d.plaque?.075:.115;
-  for(let i=0;i<size;i++){
-    const piece=make(d);
-    piece.position.y=thickness/2+i*(thickness+.009);
+type Point = { x: number; z: number };
+type Zone = { points: Point[]; width: number; depth: number };
+
+function gridPoints(count: number, pitchX: number, pitchZ: number, maxCols = 5): Point[] {
+  const points: Point[] = [];
+  for (let i = 0; i < count; i++) {
+    const row = Math.floor(i / maxCols);
+    const col = i % maxCols;
+    const colsInRow = Math.min(maxCols, count - row * maxCols);
+    points.push({
+      x: (col - (colsInRow - 1) / 2) * pitchX,
+      z: row * pitchZ,
+    });
+  }
+  return points;
+}
+
+function addStack(
+  scene: THREE.Scene,
+  make: (d: Denom) => THREE.Group,
+  d: Denom,
+  size: number,
+  x: number,
+  z: number
+) {
+  const stack = new THREE.Group();
+  const thickness = d.plaque ? 0.075 : 0.115;
+  for (let i = 0; i < size; i++) {
+    const piece = make(d);
+    piece.position.y = thickness / 2 + i * (thickness + 0.009);
     stack.add(piece);
   }
-  stack.position.set(x,0,z);
+  stack.position.set(x, 0, z);
   scene.add(stack);
 }
 
-function addLooseBand(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,count:number,z:number){
-  // Groups of four form a compact fan: each chip is shifted diagonally by half
-  // its diameter and lifted slightly, so its own sidewall remains visible.
-  const pitch=d.plaque?.64:.43;
-  const rowPitch=.72;
-  const rowCount=Math.ceil(count/5);
-  for(let i=0;i<count;i++){
-    const row=Math.floor(i/5), col=i%5;
-    const inRow=Math.min(5,count-row*5);
-    const x=(col-(inRow-1)/2)*pitch;
-    const packetOffset=(col%4)*.035;
-    const chip=make(d);
-    chip.position.set(x,.012+(col%4)*.012,z+row*rowPitch+packetOffset);
-    chip.rotation.set(0,0,0); // plaques stay square and aligned; round chips remain face-up
+function addLooseChips(
+  scene: THREE.Scene,
+  make: (d: Denom) => THREE.Group,
+  d: Denom,
+  count: number,
+  origin: Point
+) {
+  // Loose chips are shown as offset groups of four, not as a flat row.
+  // Every chip is face-up, with a small height step so the side edge remains visible.
+  const cols = Math.min(5, count);
+  const pitchX = d.plaque ? 0.83 : 0.62;
+  const pitchZ = d.plaque ? 0.48 : 0.42;
+  const points = gridPoints(count, pitchX, pitchZ, cols);
+  points.forEach((point, index) => {
+    const chip = make(d);
+    const withinPacket = index % 4;
+    chip.position.set(
+      origin.x + point.x + (Math.floor(index / 4) % 2) * 0.08,
+      0.012 + withinPacket * 0.014,
+      origin.z + point.z + withinPacket * 0.045
+    );
     scene.add(chip);
+  });
+}
+
+function placeDenominationStacks(
+  scene: THREE.Scene,
+  make: (d: Denom) => THREE.Group,
+  layout: Layout,
+  origin: Point,
+  maxCols: number
+) {
+  const d = layout.denom;
+  const pitchX = d.plaque ? 1.18 : 0.96;
+  const pitchZ = d.plaque ? 0.88 : 0.78;
+  const points = gridPoints(layout.stacks.length, pitchX, pitchZ, maxCols);
+  points.forEach((point, index) => {
+    addStack(scene, make, d, layout.stacks[index].size, origin.x + point.x, origin.z + point.z);
+  });
+  return {
+    width: Math.max(1, Math.min(maxCols, layout.stacks.length)) * pitchX,
+    depth: Math.max(1, Math.ceil(layout.stacks.length / maxCols)) * pitchZ,
+  };
+}
+
+function placeStackZone(
+  scene: THREE.Scene,
+  make: (d: Denom) => THREE.Group,
+  layouts: Layout[],
+  origin: Point,
+  isLarge: boolean
+) {
+  // Large stacks (10-chip stacks) and medium stacks (4-piece stacks) each
+  // occupy their own compact zone. Denominations run high-to-low inside a zone.
+  let cursorX = origin.x;
+  let cursorZ = origin.z;
+  let rowDepth = 0;
+  const maxZoneWidth = isLarge ? 4.2 : 5.4;
+  for (const layout of layouts) {
+    if (!layout.stacks.length) continue;
+    const maxCols = isLarge ? 3 : 4;
+    const cols = Math.min(maxCols, layout.stacks.length);
+    const rows = Math.ceil(layout.stacks.length / maxCols);
+    const pitchX = layout.denom.plaque ? 1.18 : 0.96;
+    const pitchZ = layout.denom.plaque ? 0.88 : 0.78;
+    const width = cols * pitchX;
+    const depth = rows * pitchZ;
+    if (cursorX !== origin.x && cursorX + width - origin.x > maxZoneWidth) {
+      cursorX = origin.x;
+      cursorZ += rowDepth + 0.28;
+      rowDepth = 0;
+    }
+    placeDenominationStacks(scene, make, layout, { x: cursorX + width / 2, z: cursorZ }, maxCols);
+    cursorX += width + 0.28;
+    rowDepth = Math.max(rowDepth, depth);
   }
-  return rowCount;
+}
+
+function placeLooseZone(
+  scene: THREE.Scene,
+  make: (d: Denom) => THREE.Group,
+  layouts: Layout[],
+  origin: Point
+) {
+  // Loose chips form one lower/adjacent field. Keep a clear gap between
+  // denominations, while arranging each denomination's pieces in compact rows.
+  let cursorX = origin.x;
+  let cursorZ = origin.z;
+  let rowDepth = 0;
+  const maxWidth = 5.8;
+  for (const layout of layouts) {
+    if (!layout.loose) continue;
+    const d = layout.denom;
+    const pitchX = d.plaque ? 0.83 : 0.62;
+    const pitchZ = d.plaque ? 0.48 : 0.42;
+    const cols = Math.min(5, layout.loose);
+    const rows = Math.ceil(layout.loose / 5);
+    const width = cols * pitchX;
+    const depth = rows * pitchZ + 0.2;
+    if (cursorX !== origin.x && cursorX + width - origin.x > maxWidth) {
+      cursorX = origin.x;
+      cursorZ += rowDepth + 0.38;
+      rowDepth = 0;
+    }
+    addLooseChips(scene, make, d, layout.loose, { x: cursorX + width / 2, z: cursorZ });
+    cursorX += width + 0.42; // intentional separation between denomination scatter fields
+    rowDepth = Math.max(rowDepth, depth);
+  }
 }
 
 export default function ChipScene({counts,enabled}:Props){
@@ -156,26 +271,17 @@ export default function ChipScene({counts,enabled}:Props){
     ground.rotation.x=-Math.PI/2;ground.position.y=-.012;ground.receiveShadow=true;scene.add(ground);
     const factory=createChipFactory();
 
-    // Fixed denomination bands: every higher denomination is physically above
-    // every lower denomination. Within a band, stacks sit behind the loose pieces.
-    const bandGap=1.38;
-    layouts.forEach((layout,index)=>{
-      const z=-((layouts.length-1)*bandGap)/2+index*bandGap;
-      const d=layout.denom;
-      const stackCount=layout.stacks.length;
-      const stackPitch=d.plaque?1.28:1.02;
-      const maxStackWidth=Math.min(stackCount,5);
-      for(let i=0;i<stackCount;i++){
-        const row=Math.floor(i/5),col=i%5;
-        const inRow=Math.min(5,stackCount-row*5);
-        const x=(col-(inRow-1)/2)*stackPitch;
-        addStack(scene,factory.make,d,layout.stacks[i].size,x,z-.34+row*.42);
-      }
-      if(layout.loose>0){
-        const looseZ=z+.38+Math.ceil(stackCount/5)*.32;
-        addLooseBand(scene,factory.make,d,layout.loose,looseZ);
-      }
-    });
+    // Adaptive tabletop composition: tall stacks, medium stacks and loose chips
+    // are grouped by physical form. Denomination order is always high-to-low.
+    // The zones can sit beside one another; they are not forced into four rows.
+    const largeStackLayouts = layouts.filter(l => l.denom.value === 100000);
+    const mediumStackLayouts = layouts.filter(l => l.denom.value !== 100000);
+    const hasLarge = largeStackLayouts.some(l => l.stacks.length);
+    const hasMedium = mediumStackLayouts.some(l => l.stacks.length);
+    const hasLoose = layouts.some(l => l.loose > 0);
+    if (hasLarge) placeStackZone(scene, factory.make, largeStackLayouts, { x: -2.55, z: -1.35 }, true);
+    if (hasMedium) placeStackZone(scene, factory.make, mediumStackLayouts, { x: hasLarge ? 0.15 : -2.55, z: -1.35 }, false);
+    if (hasLoose) placeLooseZone(scene, factory.make, layouts, { x: -2.75, z: 1.15 });
 
     const camera=new THREE.OrthographicCamera(-4,4,2.5,-2.5,.1,100);
     const resize=()=>{
