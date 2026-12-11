@@ -142,8 +142,8 @@ export default function ChipScene({ counts, enabled }: Props) {
 
     // Lower zone contains only loose chips, grouped by denomination, largest to smallest.
     const lowerDenoms = DENOMS.filter(d=>enabled.includes(d.value) && lowerItems.some(item=>item.d.value===d.value));
-    const lowerRowGap = 1.48;
-    let lowerRowIndex=0;
+    const lowerRowGap = 1.12;
+    let lowerZ = 1.05;
     lowerDenoms.forEach(d=>{
       const groupItems=lowerItems.filter(item=>item.d.value===d.value);
       const units=groupItems.map(item=>{
@@ -167,6 +167,7 @@ export default function ChipScene({ counts, enabled }: Props) {
         used+=(row.length?gap:0)+unit.width; row.push(unit);
       });
       if(row.length)rows.push(row);
+      const denominationRows = Math.max(...units.map(unit=>unit.looseRows));
       rows.forEach(r=>{
         const width=r.reduce((sum,u,i)=>sum+u.width+(i ? .34 : 0),0);
         let x=-width/2;
@@ -180,7 +181,7 @@ export default function ChipScene({ counts, enabled }: Props) {
             const count=item.looseCount;
             const rowLimit=perRow;
             const pitch=item.d.plaque ? 1.18 : 1.02;
-            const rowPitch=item.d.plaque ? 1.04 : .98;
+            const rowPitch=item.d.plaque ? 1.22 : 1.12;
             const rows=Math.ceil(count/rowLimit);
             for(let rowIndex=0;rowIndex<rows;rowIndex++){
               const inRow=Math.min(rowLimit,count-rowIndex*rowLimit);
@@ -195,12 +196,15 @@ export default function ChipScene({ counts, enabled }: Props) {
           } else {
             for(let j=0;j<item.stack;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
           }
-          group.position.set(x+unitWidth/2,0,1.05+lowerRowIndex*lowerRowGap); scene.add(group);
+          group.position.set(x+unitWidth/2,0,lowerZ); scene.add(group);
           x+=unitWidth+.78;
         });
-        lowerRowIndex++;
       });
+      // Reserve the full depth of this denomination's half-stack rows, then
+      // add a clear felt gap before the next denomination starts.
+      lowerZ += denominationRows * lowerRowGap + 0.92;
     });
+    const lowerRowIndex = Math.max(0, Math.ceil((lowerZ - 1.05) / lowerRowGap));
     const totalRows=stackRows.length+lowerRowIndex;
     const resize=()=>{
       const w=Math.max(root.clientWidth,320), h=Math.max(root.clientHeight,260);
