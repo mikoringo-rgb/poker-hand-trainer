@@ -134,7 +134,7 @@ export default function ChipScene({ counts, enabled }: Props) {
       let x=-rowWidth/2;
       row.forEach(item=>{
         const group=new THREE.Group(); const plaque=!!item.d.plaque, h=plaque ? .105 : .19, gap=plaque ? .012 : .024;
-        for(let j=0;j<20;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
+        for(let j=0;j<item.stack;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
         const w=plaque?1.48:1.32;
         group.position.set(x+w/2,0,-1.05-ri*stackRowGap); scene.add(group); x+=w+stackGap;
       });
@@ -150,10 +150,10 @@ export default function ChipScene({ counts, enabled }: Props) {
         const chipWidth = item.d.plaque ? 1.48 : 1.32;
         // Half-stacked 100K chips are dealt in rows of five. A sixth chip
         // starts a second row instead of stretching the first row off the felt.
-        const perRow = item.d.value === 100000 ? 5 : 4;
+        const perRow = 5;
         const rowCount = Math.ceil(item.looseCount / perRow);
         const widestRow = Math.min(item.looseCount, perRow);
-        const halfChipPitch = item.d.plaque ? 1.06 : .92;
+        const halfChipPitch = item.d.plaque ? 1.18 : 1.02;
         const width = item.looseCount > 0
           ? chipWidth + (widestRow - 1) * halfChipPitch
           : chipWidth;
@@ -162,7 +162,7 @@ export default function ChipScene({ counts, enabled }: Props) {
       let row: typeof units = [], used=0;
       const rows: typeof units[]=[];
       units.forEach(unit=>{
-        const gap=.34;
+        const gap=.78;
         if(row.length && used+gap+unit.width>maxRowWidth){rows.push(row);row=[];used=0;}
         used+=(row.length?gap:0)+unit.width; row.push(unit);
       });
@@ -179,8 +179,8 @@ export default function ChipScene({ counts, enabled }: Props) {
             // edge inserts and contact shadows remain visible.
             const count=item.looseCount;
             const rowLimit=perRow;
-            const pitch=item.d.plaque ? 1.06 : .92;
-            const rowPitch=item.d.plaque ? .92 : .86;
+            const pitch=item.d.plaque ? 1.18 : 1.02;
+            const rowPitch=item.d.plaque ? 1.04 : .98;
             const rows=Math.ceil(count/rowLimit);
             for(let rowIndex=0;rowIndex<rows;rowIndex++){
               const inRow=Math.min(rowLimit,count-rowIndex*rowLimit);
@@ -196,7 +196,7 @@ export default function ChipScene({ counts, enabled }: Props) {
             for(let j=0;j<item.stack;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
           }
           group.position.set(x+unitWidth/2,0,1.05+lowerRowIndex*lowerRowGap); scene.add(group);
-          x+=unitWidth+.34;
+          x+=unitWidth+.78;
         });
         lowerRowIndex++;
       });
