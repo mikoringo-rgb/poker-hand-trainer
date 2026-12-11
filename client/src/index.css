@@ -874,3 +874,12 @@
   width:100%;
   height:100%;
 }
+
+
+/* Compact chip-scene viewport: keep the exercise card within a phone screen. */
+.dealer-table-felt{height:270px!important;min-height:270px!important;padding:0!important;overflow:hidden!important}
+.dealer-three-scene{height:270px!important;min-height:270px!important}
+@media(max-width:560px){
+  .dealer-table-felt{height:250px!important;min-height:250px!important}
+  .dealer-three-scene{height:250px!important;min-height:250px!important}
+}
