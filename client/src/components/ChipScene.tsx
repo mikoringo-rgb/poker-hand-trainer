@@ -99,62 +99,84 @@ export default function ChipScene({ counts, enabled }: Props) {
     const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:'#e9dfce',roughness:.96}));
     ground.rotation.x=-Math.PI/2; ground.position.y=-.105; ground.receiveShadow=true; scene.add(ground);
 
-    type DisplayUnit = { d: Denom; stack: number; seed: number; loose: boolean };
+    type DisplayUnit = { d: Denom; stack: number; seed: number; looseCount: number };
     const items: DisplayUnit[] = [];
     DENOMS.filter(d => enabled.includes(d.value)).forEach((d, di) => {
       let remaining = counts[d.value] || 0;
       const fullStacks = Math.floor(remaining / 20);
-      for (let i = 0; i < fullStacks; i++) items.push({ d, stack: 20, seed: di * 1000 + i, loose: false });
+      for (let i = 0; i < fullStacks; i++) items.push({ d, stack: 20, seed: di * 1000 + i, looseCount: 0 });
       remaining %= 20;
-      if (d.value === 100000) {
-        const tens = Math.floor(remaining / 10);
-        for (let i = 0; i < tens; i++) items.push({ d, stack: 10, seed: di * 1000 + 100 + i, loose: false });
-        remaining %= 10;
-        const fives = Math.floor(remaining / 5);
-        for (let i = 0; i < fives; i++) items.push({ d, stack: 5, seed: di * 1000 + 200 + i, loose: false });
-        remaining %= 5;
-      } else {
-        const fours = Math.floor(remaining / 4);
-        for (let i = 0; i < fours; i++) items.push({ d, stack: 4, seed: di * 1000 + 300 + i, loose: false });
-        remaining %= 4;
+      const partialSize = d.value === 100000 ? 10 : 4;
+      const partials = Math.floor(remaining / partialSize);
+      for (let i = 0; i < partials; i++) items.push({ d, stack: partialSize, seed: di * 1000 + 100 + i, looseCount: 0 });
+      remaining %= partialSize;
+      if (d.value === 100000 && remaining >= 5) {
+        items.push({ d, stack: 5, seed: di * 1000 + 200, looseCount: 0 });
+        remaining -= 5;
       }
-      for (let i = 0; i < remaining; i++) items.push({ d, stack: 1, seed: di * 1000 + 500 + i, loose: true });
+      if (remaining > 0) items.push({ d, stack: 0, seed: di * 1000 + 500, looseCount: remaining });
     });
 
-    // Complete stacks use one compact tabletop footprint; only leftover singles
-    // are laid out individually. Mix denominations and stagger alternate rows.
-    const columns = Math.max(2, Math.min(5, Math.ceil(Math.sqrt(items.length * 1.35))));
-    const rows = Math.ceil(items.length / columns);
-    const cellX = 1.72, cellZ = 1.58;
-    items.forEach((item, index) => {
-      const group = new THREE.Group();
+    // Pack complete stacks tightly; loose chips form half-overlapped rows.
+    const units = items.map(item => {
       const isPlaque = !!item.d.plaque;
-      const chipHeight = isPlaque ? .105 : .19;
-      const verticalGap = isPlaque ? .018 : .012;
-      for (let j = 0; j < item.stack; j++) {
-        const chip = makeChip(item.d);
-        chip.position.y = chipHeight / 2 + j * (chipHeight + verticalGap);
-        chip.rotation.y = item.loose ? (item.seed % 4) * .035 : 0;
-        group.add(chip);
-      }
-      const col = index % columns, row = Math.floor(index / columns);
-      const x = (col - (columns - 1) / 2) * cellX + (row % 2) * .18;
-      const z = (row - (rows - 1) / 2) * cellZ;
-      group.position.set(x, 0, z);
-      group.rotation.y = item.loose ? ((item.seed % 5) - 2) * .12 : ((item.seed % 3) - 1) * .035;
-      scene.add(group);
+      const chipW = isPlaque ? 1.48 : 1.32;
+      const chipD = isPlaque ? .934 : 1.32;
+      const width = item.looseCount > 0 ? chipW + (item.looseCount - 1) * .68 : chipW;
+      return { ...item, chipW, chipD, width, depth: chipD };
     });
-
+    const maxRowWidth = 8.4;
+    const rows: typeof units[] = [];
+    let current: typeof units = [], used = 0;
+    units.forEach(unit => {
+      const gap = current.length ? (unit.looseCount ? .12 : .035) : 0;
+      if (current.length && used + gap + unit.width > maxRowWidth) { rows.push(current); current = []; used = 0; }
+      const actualGap = current.length ? (unit.looseCount ? .12 : .035) : 0;
+      current.push(unit); used += actualGap + unit.width;
+    });
+    if (current.length) rows.push(current);
+    const rowDepth = 1.42;
+    const totalDepth = Math.max(1, rows.length) * rowDepth;
+    rows.forEach((row, ri) => {
+      const rowWidth = row.reduce((sum, u, i) => sum + u.width + (i ? (u.looseCount ? .12 : .035) : 0), 0);
+      let cursorX = -rowWidth / 2;
+      row.forEach((item, ui) => {
+        const group = new THREE.Group();
+        const isPlaque = !!item.d.plaque;
+        const chipHeight = isPlaque ? .105 : .19;
+        const verticalGap = isPlaque ? .012 : .008;
+        if (item.looseCount > 0) {
+          for (let j = 0; j < item.looseCount; j++) {
+            const chip = makeChip(item.d);
+            chip.position.set(j * .68, chipHeight / 2, 0);
+            chip.rotation.y = (j % 2 ? .025 : -.025);
+            group.add(chip);
+          }
+        } else {
+          for (let j = 0; j < item.stack; j++) {
+            const chip = makeChip(item.d);
+            chip.position.y = chipHeight / 2 + j * (chipHeight + verticalGap);
+            group.add(chip);
+          }
+        }
+        const x = cursorX + item.width / 2;
+        const z = (ri - (rows.length - 1) / 2) * rowDepth;
+        group.position.set(x, 0, z);
+        group.rotation.y = item.looseCount > 0 ? (ri % 2 ? .04 : -.04) : (ui % 2 ? .012 : -.012);
+        scene.add(group);
+        cursorX += item.width + (item.looseCount ? .12 : .035);
+      });
+    });
     const resize=()=>{
       const w=Math.max(root.clientWidth,320), h=Math.max(root.clientHeight,260);
       renderer.setSize(w,h,false);
       const aspect=w/h;
-      const contentW=Math.max(columns*cellX+1.2,5.8);
-      const contentH=Math.max(rows*cellZ+1.2,3.4);
+      const contentW=Math.max(maxRowWidth+0.8,6.2);
+      const contentH=Math.max(rows.length*rowDepth+1.1,3.5);
       const viewH=Math.max(contentH,contentW/aspect)*1.04;
       camera.left=-viewH*aspect/2; camera.right=viewH*aspect/2;
       camera.top=viewH/2; camera.bottom=-viewH/2;
-      camera.position.set(0,Math.max(10,viewH*1.35),Math.max(12,viewH*1.55));
+      camera.position.set(Math.max(5,viewH*.52),Math.max(9,viewH*1.18),Math.max(10,viewH*1.28));
       camera.lookAt(0,.15,0); camera.updateProjectionMatrix();
       renderer.render(scene,camera);
     };
