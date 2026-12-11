@@ -164,7 +164,19 @@ export default function ChipScene({ counts, enabled }: Props) {
           const group=new THREE.Group();
           const plaque=!!item.d.plaque, h=plaque ? .105 : .19, gap=plaque ? .012 : .024;
           if(item.looseCount>0){
-            for(let j=0;j<item.looseCount;j++){const chip=makeChip(item.d);chip.position.set(j*.66,.095,(j%2)*.018);chip.rotation.y=(j%2?-.018:.018);group.add(chip);}
+            // Loose chips are dealt as a low, overlapping fan on the felt,
+            // not as evenly spaced flat tokens. This exposes the cylindrical
+            // sidewall, edge inserts and contact shadow of each piece.
+            const plaqueOverlap = item.d.plaque ? .88 : .76;
+            const count = item.looseCount;
+            const start = -((count - 1) * plaqueOverlap) / 2;
+            for(let j=0;j<count;j++){
+              const chip=makeChip(item.d);
+              chip.position.set(start+j*plaqueOverlap, item.d.plaque ? .054 : .096, (j%2 ? -.055 : .055));
+              chip.rotation.y = (j%2 ? -.035 : .035);
+              chip.rotation.z = (j%2 ? -.012 : .012);
+              group.add(chip);
+            }
           } else {
             for(let j=0;j<item.stack;j++){const chip=makeChip(item.d);chip.position.y=h/2+j*(h+gap);group.add(chip);}
           }
