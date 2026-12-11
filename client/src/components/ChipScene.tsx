@@ -125,25 +125,21 @@ function addStack(scene: THREE.Scene, make: (d:Denom)=>THREE.Group, d:Denom, sta
 }
 
 function addLoose(scene:THREE.Scene, make:(d:Denom)=>THREE.Group, d:Denom, count:number, z:number) {
-  // Loose pieces sit below every stack row. Four-chip packets are staggered
-  // diagonally with half overlap and a slight height/tilt difference.
-  const perPacket=4, perRow=5, pitch=d.plaque?.48:.34, rowPitch=.72;
-  const packets=Math.ceil(count/perPacket);
-  for(let p=0;p<packets;p++){
-    const n=Math.min(perPacket,count-p*perPacket);
-    const packetRow=Math.floor(p/Math.max(1,Math.ceil(perRow/perPacket)));
-    const packetCol=p%Math.max(1,Math.ceil(perRow/perPacket));
-    const baseX=(packetCol-(Math.ceil(perRow/perPacket)-1)/2)*2.15;
-    for(let i=0;i<n;i++){
-      const item=make(d);
-      const x=baseX+(i-(n-1)/2)*pitch;
-      const zz=z+packetRow*rowPitch+(i%2)*.12;
-      item.position.set(x,.012+i*.014,zz);
-      item.rotation.set((i%2?-.035:.02), (i%2?-.06:.035), (i%2?-.055:.04));
-      scene.add(item);
-    }
+  // Loose pieces are always below the stacks. Each denomination stays in its
+  // own band; rows contain no more than five pieces. Four-piece packets use
+  // a diagonal half-overlap rhythm, with slight lift and rotation per chip.
+  const perRow=5, pitch=d.plaque?.48:.39, rowPitch=.76;
+  for(let i=0;i<count;i++){
+    const row=Math.floor(i/perRow), col=i%perRow;
+    const item=make(d);
+    const rowCount=Math.min(perRow,count-row*perRow);
+    const x=(col-(rowCount-1)/2)*pitch + (Math.floor(col/4)%2)*.05;
+    const stagger=(col%4)*.045;
+    item.position.set(x,.012+(col%4)*.018,z+row*rowPitch+stagger);
+    item.rotation.set(col%2?-.035:.02,col%2?-.06:.035,col%2?-.055:.04);
+    scene.add(item);
   }
-  return Math.max(1,Math.ceil(packets/2));
+  return Math.max(1,Math.ceil(count/perRow));
 }
 
 export default function ChipScene({counts,enabled}:Props) {
