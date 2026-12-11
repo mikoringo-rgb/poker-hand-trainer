@@ -152,35 +152,43 @@ export default function ChipScene({ counts, enabled }: Props) {
       });
     });
 
-    // Lower zone: all 25K/5K chips are individually visible and arranged
-    // denomination-by-denomination, five per row. Remaining loose chips of
-    // 500K/100K also sit here, with a clear gap between denominations.
+    // Lower zone: loose 500K/100K remainder first, then 25K, then 5K.
+    // 25K and 5K are always half-stacked flat: five chips per row,
+    // overlapping by roughly 40%, with a small height step so the sidewalls
+    // remain visible. They are never converted into vertical chip columns.
+    const lowerOrder: Denomination[] = [500000, 100000, 25000, 5000];
     let lowerZ = 1.0;
-    lowerDenoms.forEach(d=>{
-      const count = counts[d.value] || 0;
-      const isFlatDenom = d.value === 25000 || d.value === 5000;
-      const looseCount = isFlatDenom ? count : items.filter(item=>item.d.value===d.value).reduce((sum,item)=>sum+item.looseCount,0);
+    lowerOrder.forEach(value=>{
+      const d = DENOMS.find(item=>item.value===value)!;
+      if (!enabled.includes(value)) return;
+      const count = counts[value] || 0;
+      if (!count) return;
+      const isHalfStackDenom = value === 25000 || value === 5000;
+      const looseCount = isHalfStackDenom
+        ? count
+        : items.filter(item=>item.d.value===value).reduce((sum,item)=>sum+item.looseCount,0);
       if (!looseCount) return;
       const perRow = 5;
       const rows = Math.ceil(looseCount / perRow);
-      const pitch = 1.02;
+      const pitch = isHalfStackDenom ? .78 : 1.38;
       const rowPitch = 1.12;
       const group = new THREE.Group();
       for(let rowIndex=0;rowIndex<rows;rowIndex++){
         const inRow=Math.min(perRow,looseCount-rowIndex*perRow);
-        const startX=-((inRow-1)*pitch)/2 + (rowIndex % 2 ? pitch/2 : 0);
+        const startX=-((inRow-1)*pitch)/2;
         for(let col=0;col<inRow;col++){
           const chip=makeChip(d);
-          // Slightly staggered, low profile, physically 3D chips with
-          // visible sidewalls and edge inserts; no coin-like flat circles.
-          chip.position.set(startX+col*pitch,.066,rowIndex*rowPitch);
-          chip.rotation.y=(col%2?-.025:.025);
+          // Half-stack presentation: adjacent chips overlap, and each chip
+          // rises slightly across the row to expose its real 3D edge.
+          const lift = isHalfStackDenom ? col*.018 : 0;
+          chip.position.set(startX+col*pitch,.066+lift,rowIndex*rowPitch);
+          chip.rotation.y=isHalfStackDenom ? (col%2?-.018:.018) : 0;
           group.add(chip);
         }
       }
       group.position.set(0,0,lowerZ);
       scene.add(group);
-      lowerZ += Math.max(1,rows-1)*rowPitch + 1.35;
+      lowerZ += Math.max(1,rows-1)*rowPitch + (isHalfStackDenom ? 1.65 : 1.35);
     });
 
     const resize=()=>{
@@ -225,7 +233,7 @@ export default function ChipScene({ counts, enabled }: Props) {
       const contentH=Math.max(.1,max.y-min.y);
       // Fill roughly 88% of the available viewport while preserving a
       // small safety margin for shadows and edge chips.
-      const fill=1.42;
+      const fill=0.947; // 50% larger than the previous 1.42 framing
       const viewH=Math.max(contentH,contentW/aspect)*fill;
       camera.left=-viewH*aspect/2;
       camera.right=viewH*aspect/2;
