@@ -152,44 +152,65 @@ export default function ChipScene({ counts, enabled }: Props) {
       });
     });
 
-    // Lower zone: 500K/100K loose remainder, followed by 25K and 5K.
-    // For 25K and 5K, represent each four-chip half-stack as four real
-    // face-up 3D chips, staggered diagonally so the edge spots remain visible.
-    // Keep each denomination in its own rows, five chips per row maximum.
+    // Lower zone: denomination-separated small stacks and face-up loose chips.
+    // 25K and 5K use four-chip small stacks until they reach a full 20-chip
+    // stack; any remainder stays face-up on the felt in the loose-chip layout.
     const lowerOrder: Denomination[] = [500000, 100000, 25000, 5000];
     let lowerZ = 1.0;
     lowerOrder.forEach(value=>{
       const d = DENOMS.find(item=>item.value===value)!;
       if (!enabled.includes(value)) return;
-      const count = counts[value] || 0;
-      if (!count) return;
-      const isHalfStackDenom = value === 25000 || value === 5000;
-      const looseCount = isHalfStackDenom
-        ? count
-        : items.filter(item=>item.d.value===value).reduce((sum,item)=>sum+item.looseCount,0);
-      if (!looseCount) return;
+      const denomItems = items.filter(item=>item.d.value===value);
+      if (!denomItems.length) return;
 
-      const group = new THREE.Group();
-      const perRow = 5;
-      const rows = Math.ceil(looseCount / perRow);
-      const chipPitch = isHalfStackDenom ? .79 : 1.38;
-      const rowPitch = 1.35;
-      for(let rowIndex=0;rowIndex<rows;rowIndex++){
-        const inRow=Math.min(perRow,looseCount-rowIndex*perRow);
-        const startX=-((inRow-1)*chipPitch)/2;
-        for(let col=0;col<inRow;col++){
-          const chip=makeChip(d);
-          // A four-chip half-stack has a visible stepped profile:
-          // each chip overlaps its neighbor while sitting slightly higher.
-          const step = isHalfStackDenom ? .035 : 0;
-          chip.position.set(startX+col*chipPitch,.066+col*step,rowIndex*rowPitch);
-          chip.rotation.y=isHalfStackDenom ? (col%2?-.012:.012) : 0;
-          group.add(chip);
-        }
+      const smallStacks = denomItems.filter(item=>item.stack===4);
+      const looseCount = denomItems.reduce((sum,item)=>sum+item.looseCount,0);
+      const isSmallStackDenom = value===25000 || value===5000;
+      const perRow=5;
+      const stackPitch=1.42;
+      const rowPitch=1.58;
+
+      // Four-chip stacks: visible vertical stacks, arranged in their own
+      // denomination zone, never mixed with another denomination.
+      if (isSmallStackDenom && smallStacks.length) {
+        const rows=Math.ceil(smallStacks.length/perRow);
+        smallStacks.forEach((item,index)=>{
+          const row=Math.floor(index/perRow);
+          const col=index%perRow;
+          const inRow=Math.min(perRow,smallStacks.length-row*perRow);
+          const x=-((inRow-1)*stackPitch)/2+col*stackPitch;
+          const group=new THREE.Group();
+          const h=.12, gap=.008;
+          for(let j=0;j<4;j++){
+            const chip=makeChip(d);
+            chip.position.y=h/2+j*(h+gap);
+            chip.rotation.y=(j%2)*Math.PI/12;
+            group.add(chip);
+          }
+          group.position.set(x,0,lowerZ+row*rowPitch);
+          scene.add(group);
+        });
+        lowerZ += Math.max(1,rows)*rowPitch + .55;
       }
-      group.position.set(0,0,lowerZ);
-      scene.add(group);
-      lowerZ += Math.max(1,rows-1)*rowPitch + (isHalfStackDenom ? 1.7 : 1.35);
+
+      // Loose chips remain face-up and staggered/overlapping, five per row.
+      if (looseCount>0) {
+        const rows=Math.ceil(looseCount/perRow);
+        const chipPitch=1.02;
+        const looseRowPitch=1.34;
+        for(let row=0;row<rows;row++){
+          const inRow=Math.min(perRow,looseCount-row*perRow);
+          const startX=-((inRow-1)*chipPitch)/2;
+          for(let col=0;col<inRow;col++){
+            const chip=makeChip(d);
+            chip.position.set(startX+col*chipPitch,.066,row*looseRowPitch);
+            chip.rotation.y=(col%2?-.012:.012);
+            scene.add(chip);
+            chip.position.z += lowerZ;
+          }
+        }
+        lowerZ += Math.max(1,rows-1)*looseRowPitch+1.35;
+      }
     });
 
     const resize=()=>{
