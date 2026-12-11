@@ -13,7 +13,7 @@ const DENOMS: Denom[] = [
 ];
 
 type StackUnit = { denomination: Denom; size: number };
-type DenominationLayout = { denomination: Denom; stacks: StackUnit[]; loose: number };
+type DenominationLayout = { denomination: Denom; stacks: StackUnit[]; spread: number };
 
 export function decomposeDenomination(d: Denom, count: number): DenominationLayout {
   let remaining = Math.max(0, Math.floor(count));
@@ -26,13 +26,30 @@ export function decomposeDenomination(d: Denom, count: number): DenominationLayo
   };
 
   if (d.plaque) {
-    take(4);
-  } else {
-    take(20);                         // 大疊：20 顆
-    if (d.value === 100000) take(10); // 中疊：100K 專用
-    take(4);                          // 小疊：4 顆
+    take(4); // 500K plaque stack: 4 pieces
+    return { denomination: d, stacks, spread: remaining };
   }
-  return { denomination: d, stacks, loose: remaining };
+
+  take(20);                         // 大疊：20 顆
+  if (d.value === 100000) take(10); // 中疊：100K 專用
+
+  // Split each remaining block of four between a physical small stack and
+  // a four-chip spread group. This deliberately preserves both techniques
+  // in practice instead of converting every group of four into a stack.
+  let groupIndex = 0;
+  while (remaining >= 4) {
+    if (groupIndex % 2 === 0) {
+      stacks.push({ denomination: d, size: 4 }); // 小疊：4 顆
+    } else {
+      // Spread group: four separate chips, staggered and half-overlapped.
+      // Store its count in the same spread pool as any final 1–3 chips.
+      // Each group remains visually identifiable by the four-chip layout.
+      stacks.push({ denomination: d, size: 0 });
+    }
+    remaining -= 4;
+    groupIndex += 1;
+  }
+  return { denomination: d, stacks: stacks.filter((unit) => unit.size > 0), spread: (groupIndex - Math.floor((groupIndex + 1) / 2)) * 4 + remaining };
 }
 
 function makeFaceTexture(d: Denom) {
@@ -180,7 +197,7 @@ function addSpread(scene: THREE.Scene, d: Denom, count: number, centerX: number,
 }
 
 function addDenominationZone(scene: THREE.Scene, layout: DenominationLayout, centerX: number, centerZ: number) {
-  const { denomination, stacks, loose } = layout;
+  const { denomination, stacks, spread } = layout;
   const stackPitch = denomination.plaque ? 1.58 : 1.38;
   const stackRowPitch = denomination.plaque ? 1.08 : 1.0;
   const stackRows = Math.max(1, Math.ceil(stacks.length / 4));
@@ -195,9 +212,9 @@ function addDenominationZone(scene: THREE.Scene, layout: DenominationLayout, cen
     addStack(scene, unit, x, z);
   });
 
-  // Loose remainder is never mixed into a stack zone or another denomination.
+  // Spread chips are always placed below this denomination's stack area.
   const spreadStartZ = centerZ + stackRows * stackRowPitch * .42 + .35;
-  addSpread(scene, denomination, loose, centerX, spreadStartZ);
+  addSpread(scene, denomination, spread, centerX, spreadStartZ);
 }
 
 export default function ChipScene({ counts, enabled }: Props) {
