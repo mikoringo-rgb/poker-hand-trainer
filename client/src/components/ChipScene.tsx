@@ -185,6 +185,25 @@ function centeredRow(count:number,pitch:number,z:number):Point[]{
   return Array.from({length:count},(_,i)=>({x:-width/2+i*pitch,z}));
 }
 
+function addStack(
+  scene:THREE.Scene,
+  make:(d:Denom)=>THREE.Group,
+  d:Denom,
+  size:number,
+  x:number,
+  z:number
+){
+  const stack=new THREE.Group();
+  const thickness=d.plaque?.18:.17;
+  for(let i=0;i<size;i++){
+    const item=make(d);
+    item.position.y=thickness/2+i*(thickness+.012);
+    stack.add(item);
+  }
+  stack.position.set(x,0,z);
+  scene.add(stack);
+}
+
 function placeStackRows(
   scene:THREE.Scene,
   make:(d:Denom)=>THREE.Group,
