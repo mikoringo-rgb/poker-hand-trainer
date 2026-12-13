@@ -193,7 +193,7 @@ function addLoose(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,count:nu
   });
 }
 
-function placeStackZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:Layout[],origin:Point,large:boolean){
+function placeStackZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:Layout[],origin:Point,large:boolean):number{
   // Each denomination receives its own compact lane. No lane is allowed to
   // overlap another, even when a question generates several rows of stacks.
   let z=origin.z;
@@ -207,6 +207,7 @@ function placeStackZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:La
     pts.forEach((p,i)=>addStack(scene,make,l.denom,l.stacks[i],origin.x+p.x,z+p.z));
     z+=rows*pz+.34;
   }
+  return z;
 }
 
 function placeLooseZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:Layout[],origin:Point){
@@ -255,9 +256,10 @@ export default function ChipScene({counts,enabled}:Props){
     const medium=layouts.filter(l=>l.denom.value!==100000);
     const hasLarge=large.some(l=>l.stacks.length),hasMedium=medium.some(l=>l.stacks.length);
     const hasLoose=layouts.some(l=>l.loose>0);
-    if(hasLarge)placeStackZone(scene,factory.make,large,{x:-2.15,z:-1.0},true);
-    if(hasMedium)placeStackZone(scene,factory.make,medium,{x:hasLarge ? -0.05 : -2.15,z:-1.0},false);
-    if(hasLoose)placeLooseZone(scene,factory.make,layouts,{x:-2.55,z:1.05});
+    const largeEnd=hasLarge?placeStackZone(scene,factory.make,large,{x:-2.15,z:-1.0},true):-1.0;
+    const mediumEnd=hasMedium?placeStackZone(scene,factory.make,medium,{x:hasLarge ? -0.05 : -2.15,z:-1.0},false):-1.0;
+    const stackEnd=Math.max(largeEnd,mediumEnd);
+    if(hasLoose)placeLooseZone(scene,factory.make,layouts,{x:-2.55,z:stackEnd+.65});
 
     const camera=new THREE.OrthographicCamera(-4,4,2.5,-2.5,.1,100);
     const resize=()=>{
