@@ -19,8 +19,8 @@ function makeQuestion(kind:Drill):Question {
   }
   // Heads-up, one bet faced. P is the pot before the opponent bets.
   const pot=rand(12,90)*5, bet=rand(4,Math.min(35,Math.floor(pot/5)))*5;
-  const call=bet, potAfterCall=pot+2*bet, raiseBy=potAfterCall, total投入=call+raiseBy;
-  return {kind,prompt:`底池 ${money(pot)}；對手下注 ${money(bet)}。你跟注後，最大可以加注多少？`,answer:raiseBy,explanation:`先跟注 ${money(call)} → 跟注後底池 ${money(pot)} + ${money(bet)} + ${money(bet)} = ${money(potAfterCall)}。最大加注額（不含跟注）= ${money(potAfterCall)}；你這次總投入 = ${money(total投入)}。`,values:[pot,bet]};
+  const call=bet, potAfterCall=pot+2*bet, raiseBy=potAfterCall, totalContribution=call+raiseBy;
+  return {kind,prompt:`底池 ${money(pot)}；對手下注 ${money(bet)}。你跟注後做最大 Pot Raise，這次總共需要投入多少？`,answer:totalContribution,explanation:`先跟注 ${money(call)}。跟注後底池 = ${money(pot)} + 對手下注 ${money(bet)} + 你的跟注 ${money(call)} = ${money(potAfterCall)}。最大加注額（不含跟注）= ${money(potAfterCall)}。因此你這次總投入 = 跟注 ${money(call)} + 加注 ${money(raiseBy)} = ${money(totalContribution)}。`,values:[pot,bet]};
 }
 const drills:{id:Drill;label:string;description:string}[]=[
 {id:'multiply',label:'倍數心算',description:'練習常見大數字乘法'},
