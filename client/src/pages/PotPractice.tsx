@@ -67,6 +67,7 @@ export default function PotPractice(){
     {showExplanation&&<div className="dealer-pot-explanation"><strong>計算拆解</strong><p>{question.explanation}</p></div>}
     {!feedback&&<p className="dealer-hint">先自行心算，不限時；系統會記錄正確率與作答時間。</p>}
     {feedback&&!complete&&<button className="dealer-pot-next" onClick={next}>下一題</button>}
+    </div>
    </section>
    {complete&&<><section className="dealer-complete"><div><strong>本輪完成</strong><span>正確 {records.filter(r=>r.correct).length}/10 題 · 正確率 {accuracy}% · 平均 {avg} 秒</span></div><button onClick={restart}><RotateCcw size={16}/>再練一輪</button></section><section className="dealer-analysis-card"><div className="dealer-analysis-title"><Trophy size={19}/><div><strong>本輪結果</strong><span>依練習類型分開保存，最近 10 次紀錄</span></div></div>{records.map((r,i)=><div className="dealer-analysis-row" key={i}><strong>第 {i+1} 題 · {r.correct?'正確':'錯誤'}</strong><span>{(r.responseMs/1000).toFixed(1)} 秒 · {money(Number(r.submittedAnswer))}K / {money(Number(r.expectedAnswer))}K</span></div>)}</section></>}
   </div>
