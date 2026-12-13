@@ -374,9 +374,9 @@ export default function GameBoard({
     setValidationMessage('');
   };
 
-  const selectedWinnerIdsFromCards = (selections: CardSelections): number[] =>
+  const selectedWinnerIdsFromCards = (selections: CardSelections, requiredCards: number): number[] =>
     Object.entries(selections)
-      .filter(([, cards]) => cards.length === 2)
+      .filter(([, cards]) => cards.length === requiredCards)
       .map(([playerId]) => Number(playerId))
       .sort((a, b) => a - b);
 
@@ -389,6 +389,7 @@ export default function GameBoard({
 
   const getStandardCardClass = (playerId: number, card: Card): string => {
     if (!showResult) return '';
+    if (!standardResult?.actualWinners.includes(playerId)) return '';
     const selected = standardSelectedCards[playerId] || [];
     const correct = getStandardCorrectCards(playerId);
     const selectedThis = includesCard(selected, card);
@@ -683,7 +684,7 @@ export default function GameBoard({
     let usedCardsCorrect = false;
 
     if (gameMode === 'omaha') {
-      const selectedWinnerIds = selectedWinnerIdsFromCards(standardSelectedCards);
+      const selectedWinnerIds = selectedWinnerIdsFromCards(standardSelectedCards, 2);
       if (selectedWinnerIds.length === 0) {
         setValidationMessage('至少選出一位玩家的 2 張 Hole Cards。');
         setTimerRunning(true);
@@ -701,23 +702,15 @@ export default function GameBoard({
         evaluations.find((item) => item.playerId === playerId)?.allBestHoleCardCombos,
       ));
     } else {
-      const incomplete = playerHands.some((_, index) =>
-        (standardSelectedCards[index + 1] || []).length !== 5
-      );
-      if (incomplete) {
-        setValidationMessage('每位玩家都必須從手牌與公牌中選滿 5 張牌。');
+      const selectedWinnerIds = selectedWinnerIdsFromCards(standardSelectedCards, 5);
+      const hasIncompleteSelection = Object.values(standardSelectedCards).some((cards) => cards.length > 0 && cards.length !== 5);
+      if (selectedWinnerIds.length === 0 || hasIncompleteSelection) {
+        setValidationMessage('請只選出贏家，並為每位贏家從手牌與公牌中選滿 5 張。');
         setTimerRunning(true);
         return;
       }
-      const submittedEvaluations = playerHands.map((_, index) => {
-        const playerId = index + 1;
-        const selected = standardSelectedCards[playerId] || [];
-        return { playerId, ...evaluateHand(selected, []) };
-      });
-      const submittedWinners = determineWinners(submittedEvaluations);
-      winnerCorrect = sameNumberSet(submittedWinners, actualWinners);
-      usedCardsCorrect = playerHands.every((_, index) => {
-        const playerId = index + 1;
+      winnerCorrect = sameNumberSet(selectedWinnerIds, actualWinners);
+      usedCardsCorrect = winnerCorrect && actualWinners.every((playerId) => {
         const selected = standardSelectedCards[playerId] || [];
         const best = evaluations.find((item) => item.playerId === playerId)?.usedCards || [];
         return selected.length === 5 && best.length === 5 && selected.every((card) => includesCard(best, card));
@@ -1060,7 +1053,7 @@ export default function GameBoard({
                         P{playerId}
                       </div>
 
-                      <div className="flex flex-1 justify-center gap-[clamp(14px,3.5vw,18px)]">
+                      <div className="flex flex-1 justify-center gap-[clamp(10px,2.6vw,14px)]">
                         {hand.map(
                           (
                             card,
