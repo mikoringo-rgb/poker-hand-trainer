@@ -8,6 +8,9 @@ export type PracticeQuestionRecord = {
   correct: boolean;
   responseMs: number;
   metadata?: Record<string, unknown>;
+  features?: string[];
+  errorType?: 'single-chip' | 'stack-count' | 'loose-remainder' | 'cross-denomination' | 'arithmetic' | 'unclassified';
+  errorExplanation?: string;
 };
 
 export type PracticeSessionRecord = {
