@@ -209,15 +209,44 @@ function DealerSessionAnalysis({ records }: { records: PracticeQuestionRecord[] 
     { key: '25000', label: '25K' },
     { key: '5000', label: '5K' },
   ];
-  const breakdown = denominations.map((denom) => {
-    const included = records.filter((item) => (item.counts?.[denom.key] ?? 0) > 0);
-    const wrong = included.filter((item) => !item.correct).length;
-    const average = included.length ? included.reduce((sum, item) => sum + item.responseMs, 0) / included.length / 1000 : 0;
-    return { ...denom, count: included.length, wrong, errorRate: included.length ? Math.round(wrong / included.length * 100) : 0, average };
+  const bands = [
+    { label: '1–4 顆', min: 1, max: 4 },
+    { label: '5–9 顆', min: 5, max: 9 },
+    { label: '10–19 顆', min: 10, max: 19 },
+    { label: '20 顆以上', min: 20, max: Infinity },
+  ];
+  const statsFor = (items: PracticeQuestionRecord[]) => ({
+    count: items.length,
+    wrong: items.filter((item) => !item.correct).length,
+    accuracy: items.length ? Math.round(items.filter((item) => item.correct).length / items.length * 100) : 0,
+    average: items.length ? items.reduce((sum, item) => sum + item.responseMs, 0) / items.length / 1000 : 0,
   });
-  const available = breakdown.filter((item) => item.count > 0);
-  const slowest = [...available].sort((a, b) => b.average - a.average)[0];
-  const mostError = [...available].sort((a, b) => b.errorRate - a.errorRate)[0];
+  const bandRows = denominations.map((denom) => ({
+    ...denom,
+    bands: bands.map((band) => ({
+      ...band,
+      ...statsFor(records.filter((item) => {
+        const count = item.counts?.[denom.key] ?? 0;
+        return count >= band.min && count <= band.max;
+      })),
+    })),
+  }));
+  const totalChipStats = bands.map((band) => ({
+    ...band,
+    ...statsFor(records.filter((item) => {
+      const total = Object.values(item.counts ?? {}).reduce((sum, value) => sum + value, 0);
+      return total >= band.min && total <= band.max;
+    })),
+  }));
+  const wrongQuestions = records.map((item, index) => ({ ...item, number: index + 1 }))
+    .filter((item) => !item.correct);
+  const slowQuestions = records.map((item, index) => ({ ...item, number: index + 1 }))
+    .sort((a, b) => b.responseMs - a.responseMs).slice(0, 3);
+  const formatCounts = (counts?: Record<string, number>) => denominations
+    .map((d) => ({ label: d.label, count: counts?.[d.key] ?? 0 }))
+    .filter((d) => d.count > 0)
+    .map((d) => `${d.label}×${d.count}`).join(' · ');
+  const formatAnswer = (value: number | string) => Number(value).toLocaleString('en-US');
   return (
     <section className="dealer-analysis-card">
       <div className="dealer-analysis-title"><BarChart3 size={19} /><div><strong>本次練習分析</strong><span>依照本次完成的 {records.length} 題統計</span></div></div>
@@ -226,18 +255,44 @@ function DealerSessionAnalysis({ records }: { records: PracticeQuestionRecord[] 
         <div><strong>{avg}s</strong><span>平均作答</span></div>
         <div><strong>{records.length - correct}</strong><span>錯誤題數</span></div>
       </div>
-      <div className="dealer-analysis-subtitle">面額組合觀察</div>
+
+      <div className="dealer-analysis-subtitle">籌碼顆數區間 × 答題表現</div>
+      <p className="dealer-analysis-note">比較同一面額在不同顆數下的正確率與作答時間。每個區間至少累積 3 題，才適合初步觀察。</p>
+      {bandRows.map((denom) => <div className="dealer-analysis-denom" key={denom.key}>
+        <strong>{denom.label}</strong>
+        <div className="dealer-analysis-band-grid">
+          {denom.bands.map((band) => <div className="dealer-analysis-band" key={band.label}>
+            <span>{band.label}</span>
+            {band.count >= 3 ? <><b>{band.accuracy}% 正確</b><small>{band.count} 題 · 平均 {band.average.toFixed(1)}s</small></> : <small>樣本不足（{band.count} 題）</small>}
+          </div>)}
+        </div>
+      </div>)}
+
+      <div className="dealer-analysis-subtitle">整題籌碼數量與表現</div>
       <div className="dealer-analysis-table">
-        {breakdown.map((item) => <div className="dealer-analysis-row" key={item.key}>
-          <strong>{item.label}</strong>
-          {item.count ? <><span>出現 {item.count} 題</span><span>錯誤率 {item.errorRate}%</span><span>平均 {item.average.toFixed(1)}s</span></> : <span className="muted">本次未出現</span>}
+        {totalChipStats.map((band) => <div className="dealer-analysis-row" key={band.label}>
+          <strong>{band.label}</strong>
+          {band.count >= 3 ? <><span>{band.count} 題</span><span>正確率 {band.accuracy}%</span><span>平均 {band.average.toFixed(1)}s</span></> : <span className="muted">樣本不足（{band.count} 題）</span>}
         </div>)}
       </div>
-      <p className="dealer-analysis-note">
-        {mostError && mostError.count > 0 ? `含有 ${mostError.label} 的題目錯誤率最高（${mostError.errorRate}%）；` : ''}
-        {slowest && slowest.count > 0 ? `含有 ${slowest.label} 的題目平均花費時間較長（${slowest.average.toFixed(1)} 秒）。` : ''}
-        {' '}這是面額出現時的關聯統計，不代表錯誤一定由該面額造成。
-      </p>
+
+      <div className="dealer-analysis-subtitle">錯題回顧（{wrongQuestions.length} 題）</div>
+      {wrongQuestions.length ? wrongQuestions.map((item) => {
+        const difference = Number(item.submittedAnswer) - Number(item.expectedAnswer);
+        return <div className="dealer-analysis-question" key={item.number}>
+          <div><strong>第 {item.number} 題</strong><span>{(item.responseMs / 1000).toFixed(1)} 秒</span></div>
+          <p>{formatCounts(item.counts)}</p>
+          <small>你的答案：${formatAnswer(item.submittedAnswer)} · 正確答案：${formatAnswer(item.expectedAnswer)}</small>
+          <small>差額：{difference > 0 ? '+' : ''}${formatAnswer(difference)}</small>
+        </div>;
+      }) : <p className="dealer-analysis-note">本次沒有錯題。</p>}
+
+      <div className="dealer-analysis-subtitle">最花時間的 3 題</div>
+      {slowQuestions.map((item) => <div className="dealer-analysis-question" key={item.number}>
+        <div><strong>第 {item.number} 題</strong><span>{(item.responseMs / 1000).toFixed(1)} 秒 · {item.correct ? '答對' : '答錯'}</span></div>
+        <p>{formatCounts(item.counts)}</p>
+      </div>)}
+      <p className="dealer-analysis-note">分析只呈現這次作答資料中的關聯，不會僅憑 20 題就斷定固定弱點。累積多輪後，才能看出較穩定的趨勢。</p>
     </section>
   );
 }
