@@ -11,6 +11,7 @@ export type ErrorType =
 export type QuestionFeature =
   | '500000:plaque-remainder'
   | '100000:middle-stack-plus-loose'
+  | '100000:big-stack-plus-loose'
   | '100000:loose-chips'
   | '25000:small-stack-plus-loose'
   | '5000:small-stack-plus-loose'
@@ -30,7 +31,8 @@ export function getQuestionFeatures(
   const five = counts['5000'] ?? 0;
 
   if (plaque > 0 && plaque % 4 !== 0) features.push('500000:plaque-remainder');
-  if (oneHundred >= 11 && oneHundred % 10 !== 0) features.push('100000:middle-stack-plus-loose');
+  if (oneHundred >= 11 && oneHundred <= 19) features.push('100000:middle-stack-plus-loose');
+  else if (oneHundred >= 21 && oneHundred % 10 !== 0) features.push('100000:big-stack-plus-loose');
   else if (oneHundred > 0 && oneHundred < 10) features.push('100000:loose-chips');
   if (twentyFive >= 5 && twentyFive % 4 !== 0) features.push('25000:small-stack-plus-loose');
   if (five >= 5 && five % 4 !== 0) features.push('5000:small-stack-plus-loose');
@@ -95,7 +97,14 @@ export function buildAdaptiveQuestion(
   for (const denom of enabled) counts[String(denom)] = Math.floor(Math.random() * maxCount) + 1;
   if (!targets.length) return counts;
 
-  const target = targets[Math.floor(Math.random() * targets.length)];
+  const validTargets = targets.filter((target) => {
+    if (target === 'many-denominations') return enabled.length >= 3;
+    if (target === 'high-chip-count') return true;
+    const denom = Number(target.split(':')[0]);
+    return enabled.includes(denom);
+  });
+  if (!validTargets.length) return counts;
+  const target = validTargets[Math.floor(Math.random() * validTargets.length)];
   const setCount = (denom: number, predicate: (n: number) => boolean, fallback: number) => {
     const candidates = Array.from({ length: maxCount }, (_, index) => index + 1).filter(predicate);
     counts[String(denom)] = candidates.length
@@ -109,6 +118,9 @@ export function buildAdaptiveQuestion(
       break;
     case '100000:middle-stack-plus-loose':
       if (enabled.includes(100000)) setCount(100000, (n) => n >= 11 && n % 10 !== 0, 13);
+      break;
+    case '100000:big-stack-plus-loose':
+      if (enabled.includes(100000)) setCount(100000, (n) => n >= 21 && n % 10 !== 0, 23);
       break;
     case '100000:loose-chips':
       if (enabled.includes(100000)) setCount(100000, (n) => n >= 1 && n < 10, 6);
@@ -146,5 +158,27 @@ export function summarizeErrorPatterns(sessions: PracticeSessionRecord[]) {
   }
   return [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([type, count]) => ({
     type, label: labels[type], count,
+  }));
+}
+
+export function summarizeErrorContexts(sessions: PracticeSessionRecord[]) {
+  const wrong = sessions.flatMap((session) => session.questions).filter((question) => !question.correct);
+  const labels: Record<QuestionFeature, string> = {
+    '500000:plaque-remainder': '500K 片狀籌碼有零頭',
+    '100000:middle-stack-plus-loose': '100K 中疊加零頭',
+    '100000:big-stack-plus-loose': '100K 大疊加零頭',
+    '100000:loose-chips': '100K 零散籌碼',
+    '25000:small-stack-plus-loose': '25K 小疊加零頭',
+    '5000:small-stack-plus-loose': '5K 小疊加零頭',
+    'many-denominations': '三種以上面額混合',
+    'high-chip-count': '籌碼總顆數偏多',
+  };
+  const totals = new Map<QuestionFeature, number>();
+  for (const question of wrong) {
+    const features = question.features ?? getQuestionFeatures(question.counts ?? {});
+    for (const feature of features) totals.set(feature, (totals.get(feature) ?? 0) + 1);
+  }
+  return [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([feature, count]) => ({
+    feature, label: labels[feature], count,
   }));
 }
