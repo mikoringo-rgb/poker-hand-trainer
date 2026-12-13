@@ -3,6 +3,7 @@ import ChipScene from '../components/ChipScene';
 import { useLocation } from 'wouter';
 import { ChevronDown, ChevronLeft, Clock3, Menu, RotateCcw, Trophy, BarChart3 } from 'lucide-react';
 import { readPracticeHistory, savePracticeSession, type PracticeQuestionRecord, type PracticeSessionRecord } from '../lib/practiceHistory';
+import { buildAdaptiveQuestion, classifyError, getAdaptiveTargets, getQuestionFeatures, summarizeErrorPatterns } from '../lib/practiceAnalysis';
 
 type Denomination = 500000 | 100000 | 25000 | 5000;
 type DenominationConfig = { value: Denomination; label: string; color: string; stackSize: number; kind: 'plaque' | 'chip' };
@@ -55,6 +56,13 @@ export default function DealerSkills() {
   const [questionRecords, setQuestionRecords] = useState<PracticeQuestionRecord[]>([]);
   const [historyRecords, setHistoryRecords] = useState<PracticeSessionRecord[]>(() => readPracticeHistory());
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [practiceMode, setPracticeMode] = useState<'random' | 'adaptive'>('random');
+  const adaptiveTargets = getAdaptiveTargets(historyRecords);
+  const createNextQuestion = (denoms = enabled, limit = maxCount) => {
+    if (practiceMode !== 'adaptive' || adaptiveTargets.length === 0) return makeQuestion(denoms, limit);
+    const counts = buildAdaptiveQuestion(denoms, limit, adaptiveTargets);
+    return { counts: counts as Record<Denomination, number>, total: calculateTotal(counts as Partial<Record<Denomination, number>>, denoms) };
+  };
 
   useEffect(() => {
     if (sessionStartedAt === null) return;
@@ -69,7 +77,7 @@ export default function DealerSkills() {
   const toggleDenomination = (value: Denomination) => {
     const next = enabled.includes(value) ? enabled.filter((item) => item !== value) : [...enabled, value];
     setEnabled(next);
-    setQuestion(makeQuestion(next, maxCount));
+    setQuestion(createNextQuestion(next, maxCount));
     setAnswer('');
     setFeedback(null);
     setQuestionStartedAt(null);
@@ -88,13 +96,19 @@ export default function DealerSkills() {
     const expectedTotal = calculateTotal(question.counts, enabled);
     const isCorrect = Number(answer.replace(/,/g, '')) === expectedTotal;
     const responseMs = now - started;
-    const attempt: PracticeQuestionRecord = {
-      counts: Object.fromEntries(enabled.map((denom) => [String(denom), question.counts[denom] ?? 0])),
+    const recordedCounts = Object.fromEntries(enabled.map((denom) => [String(denom), question.counts[denom] ?? 0]));
+    const baseAttempt: PracticeQuestionRecord = {
+      counts: recordedCounts,
       expectedAnswer: expectedTotal,
       submittedAnswer: Number(answer.replace(/,/g, '')),
       correct: isCorrect,
       responseMs,
+      features: getQuestionFeatures(recordedCounts, enabled.length),
     };
+    const diagnosis = isCorrect ? null : classifyError(baseAttempt);
+    const attempt: PracticeQuestionRecord = diagnosis
+      ? { ...baseAttempt, errorType: diagnosis.type, errorExplanation: diagnosis.explanation }
+      : baseAttempt;
     const nextRecords = [...questionRecords, attempt];
     setQuestionRecords(nextRecords);
     setAnswered((value) => value + 1);
@@ -122,7 +136,7 @@ export default function DealerSkills() {
 
   const nextQuestion = () => {
     if (enabled.length === 0) return;
-    setQuestion(makeQuestion(enabled, maxCount));
+    setQuestion(createNextQuestion(enabled, maxCount));
     setAnswer('');
     setFeedback(null);
     setQuestionStartedAt(null);
@@ -160,6 +174,14 @@ export default function DealerSkills() {
         </section>
 
         {historyOpen && <PracticeHistoryPanel records={historyRecords} onClose={() => setHistoryOpen(false)} />}
+        <section className="dealer-mode-switch" aria-label="出題模式">
+          <div><strong>出題模式</strong><span>{practiceMode === 'adaptive' ? '依照最近練習中的疑似弱點增加題目' : '維持原本隨機出題'}</span></div>
+          <div className="dealer-mode-buttons">
+            <button className={practiceMode === 'random' ? 'active' : ''} onClick={() => { setPracticeMode('random'); setQuestion(makeQuestion(enabled, maxCount)); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}>隨機練習</button>
+            <button className={practiceMode === 'adaptive' ? 'active' : ''} disabled={adaptiveTargets.length === 0} onClick={() => { setPracticeMode('adaptive'); const counts = buildAdaptiveQuestion(enabled, maxCount, adaptiveTargets); setQuestion({ counts: counts as Record<Denomination, number>, total: calculateTotal(counts as Partial<Record<Denomination, number>>, enabled) }); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}>弱點加強</button>
+          </div>
+          {adaptiveTargets.length === 0 && <small>完成練習並累積至少 2 次相同配置特徵的錯誤後，即可啟用弱點加強。</small>}
+        </section>
         <section className="dealer-stats" aria-label="本次練習統計">
           <div><Clock3 size={16} /><span>練習時間</span><strong>{elapsedLabel}</strong></div>
           <div><Trophy size={16} /><span>正確率</span><strong>{accuracy}%</strong></div>
@@ -173,7 +195,7 @@ export default function DealerSkills() {
             <div><label className="dealer-setting-label">使用面額</label><div className="dealer-denom-options">
               {DENOMINATIONS.map((item) => <label className={`dealer-check ${enabled.includes(item.value) ? 'selected' : ''}`} key={item.value}><input type="checkbox" checked={enabled.includes(item.value)} onChange={() => toggleDenomination(item.value)} /><span className={`dealer-mini-chip dealer-mini-${item.color}`}>{item.label}</span><strong>{item.label}</strong></label>)}
             </div></div>
-            <div><label className="dealer-setting-label" htmlFor="chip-limit">每種面額約有幾顆</label><div className="dealer-select-wrap"><select id="chip-limit" value={maxCount} onChange={(event) => { const next = Number(event.target.value); setMaxCount(next); setQuestion(makeQuestion(enabled, next)); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}><option value={20}>20 顆以下</option><option value={50}>50 顆以下</option><option value={80}>80 顆以下</option></select><ChevronDown size={17} /></div></div>
+            <div><label className="dealer-setting-label" htmlFor="chip-limit">每種面額約有幾顆</label><div className="dealer-select-wrap"><select id="chip-limit" value={maxCount} onChange={(event) => { const next = Number(event.target.value); setMaxCount(next); setQuestion(createNextQuestion(enabled, next)); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}><option value={20}>20 顆以下</option><option value={50}>50 顆以下</option><option value={80}>80 顆以下</option></select><ChevronDown size={17} /></div></div>
           </div>
         </details>
 
@@ -256,6 +278,11 @@ function DealerSessionAnalysis({ records }: { records: PracticeQuestionRecord[] 
         <div><strong>{records.length - correct}</strong><span>錯誤題數</span></div>
       </div>
 
+      <div className="dealer-analysis-subtitle">疑似錯誤類型</div>
+      {summarizeErrorPatterns([{ id: 'current', module: 'dealer-skills', completedAt: Date.now(), durationMs: 0, questionCount: records.length, correctCount: correct, questions: records }]).length
+        ? summarizeErrorPatterns([{ id: 'current', module: 'dealer-skills', completedAt: Date.now(), durationMs: 0, questionCount: records.length, correctCount: correct, questions: records }]).map((item) => <div className="dealer-analysis-row" key={item.type}><strong>{item.label}</strong><span>疑似 {item.count} 題</span></div>)
+        : <p className="dealer-analysis-note">本次沒有可分類的錯題。</p>}
+      <p className="dealer-analysis-note">分類依答案差額推測，並非實際心算步驟的直接紀錄。</p>
       <div className="dealer-analysis-subtitle">籌碼顆數區間 × 答題表現</div>
       <p className="dealer-analysis-note">比較同一面額在不同顆數下的正確率與作答時間。每個區間至少累積 3 題，才適合初步觀察。</p>
       {bandRows.map((denom) => <div className="dealer-analysis-denom" key={denom.key}>
