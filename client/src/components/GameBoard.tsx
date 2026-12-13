@@ -1185,6 +1185,8 @@ export default function GameBoard({
 
   // ─────────────────────────────────────────────
   // HOLD'EM / OMAHA — Big O visual and submit layout
+  // ─────────────────────────────────────────  // ─────────────────────────────────────────────
+  // HOLD'EM / OMAHA — Big O visual and submit layout
   // ─────────────────────────────────────────────
 
   const standardAttempts = standardHistory.filter((item) => item.mode === gameMode);
@@ -1263,51 +1265,82 @@ export default function GameBoard({
           </div>
         )}
 
-        <div className="flex-1 min-h-0 flex flex-col justify-center gap-3 overflow-y-auto py-2">
-          {playerHands.map((hand, index) => {
-            const playerId = index + 1;
-            const selected = standardSelectedCards[playerId] || [];
-            return (
-              <div key={playerId} className="rounded-xl border border-white/10 bg-white/[0.035] px-2 py-2">
-                <div className="mb-1 text-center text-[11px] font-semibold text-white/65">P{playerId}</div>
-                <div className="flex items-center justify-center gap-[clamp(10px,2.5vw,16px)]">
-                  {hand.map((card, cardIndex) => (
-                    <PlayingCard
-                      key={`p${playerId}-hole-${cardIndex}`}
-                      card={card}
-                      size="bigO"
-                      clickable={!showResult}
-                      onClick={() => updateStandardSelection(playerId, card)}
-                      selectedHigh={!showResult && selected.some((item) => sameCard(item, card))}
-                      className={getStandardCardClass(playerId, card)}
-                    />
-                  ))}
-                </div>
-                {gameMode === 'holdem' && (
-                  <div className="mt-2 border-t border-white/10 pt-2">
-                    <div className="mb-1 text-center text-[9px] font-semibold tracking-wider text-white/45">BOARD · SELECT 5 CARDS TOTAL</div>
-                    <div className="flex justify-center gap-[clamp(3px,1vw,6px)]">
-                      {communityCards.map((card, cardIndex) => (
-                        <PlayingCard
-                          key={`p${playerId}-board-${cardIndex}`}
-                          card={card}
-                          size="board"
-                          clickable={!showResult}
-                          onClick={() => updateStandardSelection(playerId, card)}
-                          selectedHigh={!showResult && selected.some((item) => sameCard(item, card))}
-                          className={getStandardCardClass(playerId, card)}
-                        />
-                      ))}
-                    </div>
+        <div className="flex-1 min-h-0 flex flex-col justify-center overflow-y-auto py-2">
+          {/* PLAYER HOLE CARDS — same row arrangement as Big O */}
+          <div className="flex flex-col gap-[clamp(22px,3.2svh,30px)]">
+            {playerHands.map((hand, index) => {
+              const playerId = index + 1;
+              const selected = standardSelectedCards[playerId] || [];
+              const isActive = activeStandardPlayerId === playerId;
+              return (
+                <div key={playerId} className={`flex items-center gap-2 rounded-lg px-1 py-1 ${isActive && gameMode === 'holdem' && !showResult ? 'bg-white/[0.06]' : ''}`}>
+                  <button
+                    type="button"
+                    disabled={showResult}
+                    onClick={() => setActiveStandardPlayerId(playerId)}
+                    className={`w-10 shrink-0 text-center text-[11px] font-semibold ${isActive ? 'text-amber-200' : 'text-white/60'}`}
+                  >
+                    P{playerId}
+                  </button>
+                  <div className="flex flex-1 justify-center gap-[clamp(14px,3.5vw,18px)]">
+                    {hand.map((card, cardIndex) => (
+                      <PlayingCard
+                        key={`p${playerId}-hole-${cardIndex}`}
+                        card={card}
+                        size="bigO"
+                        clickable={!showResult}
+                        onClick={() => updateStandardSelection(playerId, card)}
+                        selectedHigh={!showResult && selected.some((item) => sameCard(item, card))}
+                        className={getStandardCardClass(playerId, card)}
+                      />
+                    ))}
                   </div>
-                )}
-                <div className="mt-1 text-center text-[9px] text-white/40">
-                  {selected.length}/{gameMode === 'omaha' ? 2 : 5} selected
-                  {showResult && standardResult?.actualWinners.includes(playerId) ? ' · WINNER' : ''}
                 </div>
+              );
+            })}
+          </div>
+
+          {/* BOARD — shared bottom row, matching Big O */}
+          <div className="h-[clamp(10px,1.6svh,18px)] shrink-0" />
+          <div className="border-t border-white/20 pt-[clamp(7px,1.05svh,11px)]">
+            <div className="flex items-center gap-2">
+              <div className="w-10 shrink-0 text-center text-[9px] font-semibold tracking-wide text-white/65">
+                BOARD
               </div>
-            );
-          })}
+              <div className="flex flex-1 justify-center gap-[clamp(3px,1vw,6px)]">
+                {communityCards.map((card, cardIndex) => {
+                  const selected = standardSelectedCards[activeStandardPlayerId] || [];
+                  return (
+                    <PlayingCard
+                      key={`shared-board-${cardIndex}`}
+                      card={card}
+                      size="board"
+                      clickable={!showResult && gameMode === 'holdem'}
+                      onClick={() => gameMode === 'holdem' && updateStandardSelection(activeStandardPlayerId, card)}
+                      selectedHigh={!showResult && gameMode === 'holdem' && selected.some((item) => sameCard(item, card))}
+                      className={getStandardCardClass(activeStandardPlayerId, card)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+            {gameMode === 'holdem' && (
+              <div className="mt-1 text-center text-[9px] text-white/45">
+                正在為 P{activeStandardPlayerId} 選牌 · {(standardSelectedCards[activeStandardPlayerId] || []).length}/5 selected
+              </div>
+            )}
+          </div>
+          <div className="mt-2 flex justify-center gap-4 text-[9px] text-white/40">
+            {playerHands.map((_, index) => {
+              const playerId = index + 1;
+              return (
+                <span key={playerId}>
+                  P{playerId}: {(standardSelectedCards[playerId] || []).length}/{gameMode === 'omaha' ? 2 : 5}
+                  {showResult && standardResult?.actualWinners.includes(playerId) ? ' · WINNER' : ''}
+                </span>
+              );
+            })}
+          </div>
         </div>
 
         {validationMessage && !showResult && (
