@@ -914,7 +914,7 @@ export default function GameBoard({
           {/* HANDS */}
           <div className="flex-1 min-h-0 flex flex-col justify-center">
 
-            <div className="flex flex-col gap-[clamp(12px,2svh,20px)]">
+            <div className="flex flex-col gap-[clamp(20px,3svh,28px)]">
               {playerHands.map(
                 (hand, index) => {
                   const playerId =
@@ -939,7 +939,7 @@ export default function GameBoard({
                         P{playerId}
                       </div>
 
-                      <div className="flex flex-1 justify-center gap-[clamp(7px,2.2vw,11px)]">
+                      <div className="flex flex-1 justify-center gap-[clamp(12px,3vw,16px)]">
                         {hand.map(
                           (
                             card,
