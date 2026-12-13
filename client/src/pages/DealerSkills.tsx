@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import ChipScene from '../components/ChipScene';
 import { useLocation } from 'wouter';
-import { ChevronDown, ChevronLeft, Clock3, Menu, RotateCcw, Trophy, ChartNoAxesCombined } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Clock3, Menu, RotateCcw, Trophy, BarChart3 } from 'lucide-react';
 import { readPracticeHistory, savePracticeSession, type PracticeQuestionRecord, type PracticeSessionRecord } from '../lib/practiceHistory';
 
 type Denomination = 500000 | 100000 | 25000 | 5000;
@@ -220,7 +220,7 @@ function DealerSessionAnalysis({ records }: { records: PracticeQuestionRecord[] 
   const mostError = [...available].sort((a, b) => b.errorRate - a.errorRate)[0];
   return (
     <section className="dealer-analysis-card">
-      <div className="dealer-analysis-title"><ChartNoAxesCombined size={19} /><div><strong>本次練習分析</strong><span>依照本次完成的 {records.length} 題統計</span></div></div>
+      <div className="dealer-analysis-title"><BarChart3 size={19} /><div><strong>本次練習分析</strong><span>依照本次完成的 {records.length} 題統計</span></div></div>
       <div className="dealer-analysis-metrics">
         <div><strong>{records.length ? Math.round(correct / records.length * 100) : 0}%</strong><span>正確率</span></div>
         <div><strong>{avg}s</strong><span>平均作答</span></div>
