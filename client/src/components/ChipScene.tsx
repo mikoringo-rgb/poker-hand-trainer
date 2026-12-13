@@ -71,7 +71,7 @@ function makeFaceTexture(d: Denom): THREE.CanvasTexture {
     }
     c.fillStyle = d.accent; c.font = 'bold 54px Georgia'; c.textAlign='center'; c.textBaseline='middle';
     c.fillText('♠',cx,345);
-    c.fillStyle = d.value === 5000 ? '#101820' : '#fffaf0'; c.font = 'bold 218px Arial'; c.fillText(d.label,cx,525);
+    c.fillStyle = d.value === 5000 ? '#101820' : '#fffaf0'; c.font = 'bold 270px Arial'; c.fillText(d.label,cx,525);
     c.strokeStyle = d.accent; c.lineWidth = 7; c.beginPath(); c.arc(cx,cy,300,0,Math.PI*2); c.stroke();
     c.fillStyle = '#f7e8c3'; c.font = 'bold 27px Arial'; c.fillText('CASINO • DEALER SERIES • CASINO',cx,675);
   }
@@ -277,7 +277,7 @@ export default function ChipScene({counts,enabled}:Props){
       }
       const xs=projected.map(p=>p.x),ys=projected.map(p=>p.y);
       const cw=Math.max(.1,Math.max(...xs)-Math.min(...xs)),ch=Math.max(.1,Math.max(...ys)-Math.min(...ys));
-      const viewH=Math.max(ch,cw/aspect)/.92;
+      const viewH=Math.max(ch,cw/aspect)/1.16; // tighter camera framing: enlarge readable chip faces without changing chip counts
       camera.left=-viewH*aspect/2;camera.right=viewH*aspect/2;camera.top=viewH/2;camera.bottom=-viewH/2;
       camera.updateProjectionMatrix();renderer.render(scene,camera);
     };
