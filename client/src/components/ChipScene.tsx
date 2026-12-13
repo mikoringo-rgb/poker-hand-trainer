@@ -51,7 +51,7 @@ function makeFaceTexture(d: Denom): THREE.CanvasTexture {
     c.strokeStyle = '#a77d36'; c.lineWidth = 10; c.strokeRect(105, 105, 814, 814);
     c.fillStyle = d.accent; c.font = 'bold 70px Georgia'; c.textAlign = 'center';
     c.fillText('♠', cx, 265);
-    c.font = 'bold 174px Georgia'; c.textBaseline = 'middle'; c.fillText(d.label, cx, 535);
+    c.font = 'bold 205px Georgia'; c.textBaseline = 'middle'; c.fillText(d.label, cx, 535);
     c.font = 'bold 38px Georgia'; c.fillText('PREMIUM PLAQUE', cx, 735);
     c.fillStyle = '#fff0bd'; c.beginPath(); c.arc(cx, 130, 15, 0, Math.PI*2); c.fill();
   } else {
@@ -71,7 +71,7 @@ function makeFaceTexture(d: Denom): THREE.CanvasTexture {
     }
     c.fillStyle = d.accent; c.font = 'bold 54px Georgia'; c.textAlign='center'; c.textBaseline='middle';
     c.fillText('♠',cx,345);
-    c.fillStyle = '#fffaf0'; c.font = 'bold 158px Arial'; c.fillText(d.label,cx,525);
+    c.fillStyle = '#fffaf0'; c.font = 'bold 218px Arial'; c.fillText(d.label,cx,525);
     c.strokeStyle = d.accent; c.lineWidth = 7; c.beginPath(); c.arc(cx,cy,300,0,Math.PI*2); c.stroke();
     c.fillStyle = '#f7e8c3'; c.font = 'bold 27px Arial'; c.fillText('CASINO • DEALER SERIES • CASINO',cx,675);
   }
@@ -108,8 +108,8 @@ function createModelFactory() {
     const piece = new THREE.Group();
     if (d.plaque) {
       // New plaque model: rounded, bevelled solid with a separate inset enamel face.
-      const w=1.22, depth=.78, thick=.105;
-      const shape=roundedPlaqueShape(w,depth,.095);
+      const w=1.48, depth=.94, thick=.125;
+      const shape=roundedPlaqueShape(w,depth,.12);
       const bodyGeo=geometry(new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.025,curveSegments:12}));
       bodyGeo.rotateX(-Math.PI/2);
       const body=new THREE.Mesh(bodyGeo,material(new THREE.MeshStandardMaterial({color:d.edge,metalness:.72,roughness:.24})));
@@ -120,7 +120,7 @@ function createModelFactory() {
       sideLine.position.set(0,-.015,depth/2-.025); piece.add(sideLine);
     } else {
       // New chip model: sculpted ceramic body, bevelled shoulders, inset face and metal pinstripes.
-      const r=.43, h=.145;
+      const r=.53, h=.17;
       const bodyGeo=geometry(new THREE.CylinderGeometry(r,r,h,128,1,false));
       const body=new THREE.Mesh(bodyGeo,material(new THREE.MeshStandardMaterial({color:d.edge,metalness:.28,roughness:.34})));
       body.castShadow=true; body.receiveShadow=true; piece.add(body);
@@ -169,7 +169,7 @@ function gridPoints(count:number,pitchX:number,pitchZ:number,maxCols=5):Point[]{
 
 function addStack(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,size:number,x:number,z:number){
   const stack=new THREE.Group();
-  const thickness=d.plaque?.155:.145;
+  const thickness=d.plaque?.18:.17;
   for(let i=0;i<size;i++){
     const item=make(d);
     item.position.y=thickness/2+i*(thickness+.012);
@@ -179,7 +179,7 @@ function addStack(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,size:num
 }
 
 function addLoose(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,count:number,origin:Point){
-  const pitchX=d.plaque? .88:.64, pitchZ=d.plaque?.5:.43;
+  const pitchX=d.plaque? 1.02:.76, pitchZ=d.plaque?.58:.52;
   gridPoints(count,pitchX,pitchZ,Math.min(5,count)).forEach((p,i)=>{
     const chip=make(d), packet=i%4;
     chip.position.set(origin.x+p.x+(Math.floor(i/4)%2)*.06,.012+packet*.018,origin.z+p.z+packet*.045);
@@ -190,16 +190,16 @@ function addLoose(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,count:nu
 
 function placeStackZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:Layout[],origin:Point,large:boolean){
   let x=origin.x,z=origin.z,rowDepth=0;
-  const maxWidth=large?4.35:5.45;
+  const maxWidth=large?4.9:6.1;
   for(const l of layouts){
     if(!l.stacks.length)continue;
-    const cols=large?3:4, px=l.denom.plaque?1.28:1.02, pz=l.denom.plaque?.94:.82;
+    const cols=large?3:4, px=l.denom.plaque?1.55:1.22, pz=l.denom.plaque?1.05:.96;
     const actualCols=Math.min(cols,l.stacks.length), rows=Math.ceil(l.stacks.length/cols);
     const width=actualCols*px,depth=rows*pz;
     if(x!==origin.x&&x+width-origin.x>maxWidth){x=origin.x;z+=rowDepth+.28;rowDepth=0;}
     const pts=gridPoints(l.stacks.length,px,pz,cols);
     pts.forEach((p,i)=>addStack(scene,make,l.denom,l.stacks[i],x+width/2+p.x,z+p.z));
-    x+=width+.25;rowDepth=Math.max(rowDepth,depth);
+    x+=width+.12;rowDepth=Math.max(rowDepth,depth);
   }
 }
 
@@ -207,11 +207,11 @@ function placeLooseZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:La
   let x=origin.x,z=origin.z,rowDepth=0;
   for(const l of layouts){
     if(!l.loose)continue;
-    const px=l.denom.plaque?.88:.64,pz=l.denom.plaque?.5:.43;
+    const px=l.denom.plaque?1.02:.76,pz=l.denom.plaque?.58:.52;
     const cols=Math.min(5,l.loose),rows=Math.ceil(l.loose/5),width=cols*px,depth=rows*pz+.18;
-    if(x!==origin.x&&x+width-origin.x>5.9){x=origin.x;z+=rowDepth+.38;rowDepth=0;}
+    if(x!==origin.x&&x+width-origin.x>6.25){x=origin.x;z+=rowDepth+.28;rowDepth=0;}
     addLoose(scene,make,l.denom,l.loose,{x:x+width/2,z});
-    x+=width+.46;rowDepth=Math.max(rowDepth,depth);
+    x+=width+(l.denom.plaque?.32:.34);rowDepth=Math.max(rowDepth,depth);
   }
 }
 
@@ -248,9 +248,9 @@ export default function ChipScene({counts,enabled}:Props){
     const medium=layouts.filter(l=>l.denom.value!==100000);
     const hasLarge=large.some(l=>l.stacks.length),hasMedium=medium.some(l=>l.stacks.length);
     const hasLoose=layouts.some(l=>l.loose>0);
-    if(hasLarge)placeStackZone(scene,factory.make,large,{x:-2.45,z:-1.15},true);
-    if(hasMedium)placeStackZone(scene,factory.make,medium,{x:hasLarge ? 0.15 : -2.45,z:-1.15},false);
-    if(hasLoose)placeLooseZone(scene,factory.make,layouts,{x:-2.8,z:1.25});
+    if(hasLarge)placeStackZone(scene,factory.make,large,{x:-2.15,z:-1.0},true);
+    if(hasMedium)placeStackZone(scene,factory.make,medium,{x:hasLarge ? -0.05 : -2.15,z:-1.0},false);
+    if(hasLoose)placeLooseZone(scene,factory.make,layouts,{x:-2.55,z:1.05});
 
     const camera=new THREE.OrthographicCamera(-4,4,2.5,-2.5,.1,100);
     const resize=()=>{
