@@ -123,7 +123,7 @@ export default function PlayingCard({
   );
 
   const classes = cn(
-    'relative rounded-md shadow-md transition-all border border-gray-200',
+    'relative shrink-0 rounded-md shadow-md transition-all border border-gray-200',
     'flex items-center justify-center gap-1 select-none',
 
     sizeClasses[size],
