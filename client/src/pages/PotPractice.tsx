@@ -77,7 +77,7 @@ export default function PotPractice(){
   <header className="dealer-header"><button className="dealer-icon-button" onClick={()=>navigate('/dealer-skills')} aria-label="返回荷官技能"><ArrowLeft size={21}/></button><div className="dealer-brand"><span className="dealer-brand-mark">P</span><div><strong>POT LIMIT</strong><small>底池加注心算訓練</small></div></div><span className="dealer-level">DEALER TRAINING</span></header>
   <div className="dealer-content">
    <section className="dealer-intro"><div><p className="dealer-eyebrow">PRACTICE MODULE 02</p><h1>Pot 計算練習</h1><p>從乘法、連續加總到 Pot Raise，找出心算卡關的位置。</p></div></section>
-   <section className="dealer-mode-switch"><div><strong>自適應練習</strong><span>每輪 10 題，依累積表現持續調整題型比例與難度</span></div><small>目前題型：${drills.find(d=>d.id===drill)?.label ?? "Pot Raise"}。系統會依答題正確率與作答時間，自動安排下一題。</small></section>
+   <section className="dealer-mode-switch"><div><strong>自適應練習</strong><span>每輪 10 題，依累積表現持續調整題型比例與難度</span></div><small>目前題型：{drills.find(d=>d.id===drill)?.label ?? "Pot Raise"}。系統會依答題正確率與作答時間，自動安排下一題。</small></section>
    <section className="dealer-stats"><div><Clock3 size={16}/><span>本輪平均</span><strong>{avg}{avg==='—'?'':'s'}</strong></div><div><Trophy size={16}/><span>正確率</span><strong>{accuracy}%</strong></div><div><span className="dealer-stat-symbol">題</span><span>已作答</span><strong>{records.length} / 10</strong></div></section>
    <section className="dealer-practice"><div className="dealer-section-heading"><div><span className="dealer-step">01</span><h2>{drills.find(d=>d.id===drill)?.label}</h2></div><span>請輸入答案</span></div>
     <div className="dealer-pot-question"><p>{question.prompt}</p><span>金額單位：K（千）</span></div>
