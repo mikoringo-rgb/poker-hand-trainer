@@ -13,7 +13,7 @@ interface PlayingCardProps {
   clickable?: boolean;
   onClick?: () => void;
   className?: string;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'compact' | 'board' | 'bigO';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'compact' | 'board' | 'bigO' | 'bigOHand';
 }
 
 export default function PlayingCard({
@@ -45,6 +45,9 @@ export default function PlayingCard({
     bigO:
       'w-[clamp(46px,14vw,68px)] h-[clamp(64px,10svh,82px)] p-1.5',
 
+    bigOHand:
+      'w-[clamp(40px,11.5vw,56px)] h-[clamp(56px,8.2svh,70px)] p-1',
+
     md: 'w-16 h-24 sm:w-20 sm:h-28 p-2',
     lg: 'w-20 h-28 sm:w-24 sm:h-32 p-2.5',
   };
@@ -73,6 +76,11 @@ export default function PlayingCard({
     bigO: {
       rank: 'text-[clamp(23px,6.4vw,32px)]',
       suit: 'text-[clamp(27px,7vw,36px)]',
+    },
+
+    bigOHand: {
+      rank: 'text-[clamp(20px,5.5vw,27px)]',
+      suit: 'text-[clamp(23px,6vw,30px)]',
     },
 
     md: {
