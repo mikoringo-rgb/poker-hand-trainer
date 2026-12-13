@@ -164,11 +164,6 @@ export default function GameBoard({
   // ─────────────────────────────────────────────
 
   const dealCards = () => {
-    const deck = createDeck();
-
-    const hands: Card[][] = [];
-    let cardIndex = 0;
-
     const cardsPerPlayer =
       gameMode === 'big-o'
         ? 5
@@ -176,28 +171,66 @@ export default function GameBoard({
           ? 4
           : 2;
 
-    for (
-      let playerIndex = 0;
-      playerIndex < playerCount;
-      playerIndex++
-    ) {
-      const hand: Card[] = [];
+    const weakCounts = {
+      highWinner: bigOHistory.filter((item) => !item.highWinnerCorrect).length,
+      highUsed: bigOHistory.filter((item) => !item.highUsedCardsCorrect).length,
+      lowWinner: bigOHistory.filter((item) => !item.lowWinnerCorrect).length,
+      lowUsed: bigOHistory.filter((item) => !item.lowUsedCardsCorrect).length,
+    };
 
-      for (
-        let i = 0;
-        i < cardsPerPlayer;
-        i++
-      ) {
-        hand.push(deck[cardIndex++]);
+    let hands: Card[][] = [];
+    let board: Card[] = [];
+    let bestScore = -1;
+    const candidateCount = gameMode === 'big-o' && bigOHistory.length >= 3 ? 12 : 1;
+
+    for (let candidate = 0; candidate < candidateCount; candidate++) {
+      const deck = createDeck();
+      const candidateHands: Card[][] = [];
+      let cardIndex = 0;
+
+      for (let playerIndex = 0; playerIndex < playerCount; playerIndex++) {
+        const hand: Card[] = [];
+        for (let i = 0; i < cardsPerPlayer; i++) {
+          hand.push(deck[cardIndex++]);
+        }
+        candidateHands.push(hand);
       }
 
-      hands.push(hand);
-    }
+      const candidateBoard = deck.slice(cardIndex, cardIndex + 5);
+      let score = 0;
 
-    const board = deck.slice(
-      cardIndex,
-      cardIndex + 5,
-    );
+      if (gameMode === 'big-o' && bigOHistory.length >= 3) {
+        const high = candidateHands.map((hand, index) => {
+          const result = evaluateOmahaHand(hand, candidateBoard);
+          return { playerId: index + 1, ...result };
+        });
+        const low = candidateHands.map((hand, index) => ({
+          playerId: index + 1,
+          ...evaluateLowHand(hand, candidateBoard),
+        }));
+        const highWinners = determineWinners(high);
+        const lowWinners = determineLowWinners(low);
+        const hasHighChop = highWinners.length > 1;
+        const hasLowChop = lowWinners.length > 1;
+        const hasAlternativeHigh = highWinners.some((id) =>
+          (high.find((item) => item.playerId === id)?.allBestHoleCardCombos?.length || 0) > 1
+        );
+        const hasAlternativeLow = lowWinners.some((id) =>
+          (low.find((item) => item.playerId === id)?.allBestHoleCardCombos?.length || 0) > 1
+        );
+
+        if (lowWinners.length > 0) score += weakCounts.lowWinner * 2;
+        if (hasLowChop || hasHighChop) score += weakCounts.highWinner * 2;
+        if (hasAlternativeHigh) score += weakCounts.highUsed;
+        if (hasAlternativeLow) score += weakCounts.lowUsed;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        hands = candidateHands;
+        board = candidateBoard;
+      }
+    }
 
     setPlayerHands(hands);
     setCommunityCards(board);
@@ -976,7 +1009,7 @@ export default function GameBoard({
                       </div>
                       {total > 0 && weakest.errors > 0 && (
                         <div className="mt-2 border-t border-white/10 pt-2 text-[10px] text-amber-100">
-                          優先補強：{weakest.label}（累積 {weakest.errors} 次錯誤）。下一手會提高相應情境的抽題權重。
+                          優先補強：{weakest.label}（累積 {weakest.errors} 次錯誤）。系統已依這項弱點提高相關情境的抽題權重。
                         </div>
                       )}
                       {total === 0 && (
