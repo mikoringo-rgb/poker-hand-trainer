@@ -370,6 +370,12 @@ export default function GameBoard({
     setValidationMessage('');
   };
 
+  const selectedWinnerIdsFromCards = (selections: CardSelections): number[] =>
+    Object.entries(selections)
+      .filter(([, cards]) => cards.length === 2)
+      .map(([playerId]) => Number(playerId))
+      .sort((a, b) => a - b);
+
   const getStandardCorrectCards = (playerId: number): Card[] => {
     const evaluation = evaluations.find((item) => item.playerId === playerId);
     if (!evaluation) return [];
@@ -667,40 +673,52 @@ export default function GameBoard({
       return;
     }
 
-    const required = gameMode === 'omaha' ? 2 : 5;
-    const incomplete = playerHands.some((_, index) =>
-      (standardSelectedCards[index + 1] || []).length !== required
-    );
-    if (incomplete) {
-      setValidationMessage(gameMode === 'omaha'
-        ? '每位玩家都必須選滿 2 張 Hole Cards。'
-        : '每位玩家都必須從手牌與公牌中選滿 5 張牌。');
-      return;
-    }
-
     setTimerRunning(false);
     const actualWinners = determineWinners(evaluations);
-    const submittedEvaluations = playerHands.map((hand, index) => {
-      const playerId = index + 1;
-      const selected = standardSelectedCards[playerId] || [];
-      const result = gameMode === 'omaha'
-        ? evaluateOmahaHand(selected, communityCards)
-        : evaluateHand(selected, []);
-      return { playerId, ...result };
-    });
-    const submittedWinners = determineWinners(submittedEvaluations);
-    const winnerCorrect = sameNumberSet(submittedWinners, actualWinners);
-    const usedCardsCorrect = gameMode === 'omaha'
-      ? actualWinners.every((playerId) => isValidBestHoleSelection(
-          standardSelectedCards[playerId] || [],
-          evaluations.find((item) => item.playerId === playerId)?.allBestHoleCardCombos,
-        ))
-      : playerHands.every((_, index) => {
-          const playerId = index + 1;
-          const selected = standardSelectedCards[playerId] || [];
-          const best = evaluations.find((item) => item.playerId === playerId)?.usedCards || [];
-          return selected.length === 5 && best.length === 5 && selected.every((card) => includesCard(best, card));
-        });
+    let winnerCorrect = false;
+    let usedCardsCorrect = false;
+
+    if (gameMode === 'omaha') {
+      const selectedWinnerIds = selectedWinnerIdsFromCards(standardSelectedCards);
+      if (selectedWinnerIds.length === 0) {
+        setValidationMessage('至少選出一位玩家的 2 張 Hole Cards。');
+        setTimerRunning(true);
+        return;
+      }
+      const hasIncompletePair = Object.values(standardSelectedCards).some((cards) => cards.length === 1);
+      if (hasIncompletePair) {
+        setValidationMessage('每位已選取的玩家必須選滿 2 張 Hole Cards。');
+        setTimerRunning(true);
+        return;
+      }
+      winnerCorrect = sameNumberSet(selectedWinnerIds, actualWinners);
+      usedCardsCorrect = winnerCorrect && actualWinners.every((playerId) => isValidBestHoleSelection(
+        standardSelectedCards[playerId] || [],
+        evaluations.find((item) => item.playerId === playerId)?.allBestHoleCardCombos,
+      ));
+    } else {
+      const incomplete = playerHands.some((_, index) =>
+        (standardSelectedCards[index + 1] || []).length !== 5
+      );
+      if (incomplete) {
+        setValidationMessage('每位玩家都必須從手牌與公牌中選滿 5 張牌。');
+        setTimerRunning(true);
+        return;
+      }
+      const submittedEvaluations = playerHands.map((_, index) => {
+        const playerId = index + 1;
+        const selected = standardSelectedCards[playerId] || [];
+        return { playerId, ...evaluateHand(selected, []) };
+      });
+      const submittedWinners = determineWinners(submittedEvaluations);
+      winnerCorrect = sameNumberSet(submittedWinners, actualWinners);
+      usedCardsCorrect = playerHands.every((_, index) => {
+        const playerId = index + 1;
+        const selected = standardSelectedCards[playerId] || [];
+        const best = evaluations.find((item) => item.playerId === playerId)?.usedCards || [];
+        return selected.length === 5 && best.length === 5 && selected.every((card) => includesCard(best, card));
+      });
+    }
 
     const result = { winnerCorrect, usedCardsCorrect, actualWinners };
     setStandardResult(result);
