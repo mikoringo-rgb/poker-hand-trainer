@@ -986,3 +986,22 @@
 .dealer-analysis-question>div span,.dealer-analysis-question>small{font-size:12px;color:#94836e}
 .dealer-analysis-question>p{margin:6px 0;font-size:12px;color:#59432e}
 .dealer-analysis-question>small{display:block;line-height:1.6}
+
+
+/* Adaptive practice mode selector */
+.dealer-mode-switch{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:10px;margin:12px 0 16px;padding:13px 15px;
+  border:1px solid #e7dcc9;border-radius:15px;background:#fffdf8;
+}
+.dealer-mode-switch>div:first-child{display:flex;flex-direction:column;gap:3px}
+.dealer-mode-switch>div:first-child strong{font-size:14px;color:#59432e}
+.dealer-mode-switch>div:first-child span,.dealer-mode-switch>small{font-size:11px;color:#94836e}
+.dealer-mode-buttons{display:flex;gap:6px;padding:3px;border-radius:11px;background:#f2ece1}
+.dealer-mode-buttons button{
+  border:0;border-radius:8px;padding:8px 11px;background:transparent;
+  color:#806c52;font-size:12px;font-weight:600;
+}
+.dealer-mode-buttons button.active{background:#8e7041;color:#fff}
+.dealer-mode-buttons button:disabled{opacity:.4}
+.dealer-mode-switch>small{flex-basis:100%;line-height:1.45}
