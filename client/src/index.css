@@ -1028,3 +1028,27 @@
 .dealer-skill-hub-copy strong{font-size:17px;color:#59432e}
 .dealer-skill-hub-copy small{font-size:12px;line-height:1.5;color:#94836e}
 .dealer-skill-hub-card>svg:last-child{flex:none;color:#8e7041}
+
+
+/* Match answer actions across chip counting and Pot practice. */
+.dealer-answer-row button{
+  flex:0 0 116px;
+  width:116px;
+  min-height:56px;
+  padding:12px 14px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:15px;
+  line-height:1.2;
+  border-radius:10px;
+}
+@media(max-width:560px){
+  .dealer-answer-row button{
+    flex-basis:112px;
+    width:112px;
+    min-height:58px;
+    padding:12px 10px;
+    font-size:15px;
+  }
+}
