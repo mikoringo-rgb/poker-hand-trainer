@@ -30,7 +30,6 @@ const drills:{id:Drill;label:string;description:string}[]=[
 export default function PotPractice(){
  const [,navigate]=useLocation();
  const [drill,setDrill]=useState<Drill>('pot');
- const [practiceMode,setPracticeMode]=useState<'random'|'adaptive'>('random');
  const [question,setQuestion]=useState(()=>makeQuestion('pot'));
  const [answer,setAnswer]=useState('');
  const [started,setStarted]=useState<number|null>(null);
@@ -40,28 +39,45 @@ export default function PotPractice(){
  const [sessions,setSessions]=useState<PracticeSessionRecord[]>(()=>readPracticeHistory());
  const [showExplanation,setShowExplanation]=useState(false);
  const potSessions=sessions.filter(s=>s.mode?.startsWith('pot-'));
- const weaknessScores=(()=>{const scores:Record<Drill,number>={multiply:1,add:1,pot:1};const attempts=[...potSessions.flatMap(s=>s.questions),...records];for(const q of attempts){const kind=q.metadata?.drill as Drill|undefined;if(!kind||!(kind in scores))continue;if(!q.correct)scores[kind]+=3;if(q.responseMs>=5000)scores[kind]+=1;if(!q.correct&&q.responseMs>=5000)scores[kind]+=1;}return scores;})();
- const chooseAdaptiveDrill=():Drill=>{const total=Object.values(weaknessScores).reduce((a,b)=>a+b,0);let roll=Math.random()*total;for(const kind of ['multiply','add','pot'] as Drill[]){roll-=weaknessScores[kind];if(roll<=0)return kind;}return 'pot';};
- const next=()=>{const nextDrill=practiceMode==='adaptive'?chooseAdaptiveDrill():drill;setDrill(nextDrill);setQuestion(makeQuestion(nextDrill,practiceMode==='adaptive'?Math.min(2,Math.floor(weaknessScores[nextDrill]/4)):0));setAnswer('');setStarted(null);setFeedback(null);setShowExplanation(false);};
+ const weaknessScores=(()=>{
+  const scores:Record<Drill,number>={multiply:1,add:1,pot:1};
+  const attempts=[...potSessions.flatMap(s=>s.questions),...records];
+  for(const q of attempts){
+   const kind=q.metadata?.drill as Drill|undefined;
+   if(!kind||!(kind in scores))continue;
+   if(!q.correct)scores[kind]+=3;
+   if(q.responseMs>=5000)scores[kind]+=1;
+   if(!q.correct&&q.responseMs>=5000)scores[kind]+=1;
+  }
+  return scores;
+ })();
+ const chooseNextQuestion=()=>{
+  const total=Object.values(weaknessScores).reduce((a,b)=>a+b,0);
+  let roll=Math.random()*total;
+  let nextDrill:Drill='pot';
+  for(const kind of ['multiply','add','pot'] as Drill[]){roll-=weaknessScores[kind];if(roll<=0){nextDrill=kind;break;}}
+  const difficulty=Math.min(2,Math.floor((weaknessScores[nextDrill]-1)/4));
+  return makeQuestion(nextDrill,difficulty);
+ };
+ const next=()=>{const nextQuestion=chooseNextQuestion();setDrill(nextQuestion.kind);setQuestion(nextQuestion);setAnswer('');setStarted(null);setFeedback(null);setShowExplanation(false);};
  const submit=()=>{
   if(!answer.trim()||feedback||complete)return;
   const now=Date.now(),ms=now-(started??now),value=Number(answer.replace(/,/g,''));
   const item:PracticeQuestionRecord={prompt:question.prompt,expectedAnswer:question.answer,submittedAnswer:value,correct:value===question.answer,responseMs:ms,metadata:{drill:question.kind,values:question.values,explanation:question.explanation}};
   const all=[...records,item];setRecords(all);setFeedback(item.correct?'correct':'incorrect');setShowExplanation(true);
   if(all.length===10){
-   const session:PracticeSessionRecord={id:`pot-practice-${now}-${Math.random().toString(36).slice(2,7)}`,module:'dealer-skills',mode:`pot-${drill}`,completedAt:now,durationMs:all.reduce((s,q)=>s+q.responseMs,0),questionCount:10,correctCount:all.filter(q=>q.correct).length,questions:all,settings:{drill,practiceMode,weaknessScores}};
+   const session:PracticeSessionRecord={id:`pot-practice-${now}-${Math.random().toString(36).slice(2,7)}`,module:'dealer-skills',mode:'pot-adaptive',completedAt:now,durationMs:all.reduce((s,q)=>s+q.responseMs,0),questionCount:10,correctCount:all.filter(q=>q.correct).length,questions:all,settings:{weaknessScores}};
    const updated=savePracticeSession(session);setSessions(updated);setComplete(true);
   }
  };
- const restart=()=>{setRecords([]);setComplete(false);setStarted(null);setAnswer('');setFeedback(null);setShowExplanation(false);setQuestion(makeQuestion(drill));};
- const changeDrill=(v:Drill)=>{setDrill(v);setPracticeMode('random');setRecords([]);setComplete(false);setQuestion(makeQuestion(v));setAnswer('');setFeedback(null);setStarted(null);};
+ const restart=()=>{setRecords([]);setComplete(false);setStarted(null);setAnswer('');setFeedback(null);setShowExplanation(false);const nextQuestion=chooseNextQuestion();setDrill(nextQuestion.kind);setQuestion(nextQuestion);};
  const accuracy=records.length?Math.round(records.filter(q=>q.correct).length/records.length*100):0;
  const avg=records.length?(records.reduce((s,q)=>s+q.responseMs,0)/records.length/1000).toFixed(1):'—';
  return <main className="dealer-shell">
   <header className="dealer-header"><button className="dealer-icon-button" onClick={()=>navigate('/dealer-skills')} aria-label="返回荷官技能"><ArrowLeft size={21}/></button><div className="dealer-brand"><span className="dealer-brand-mark">P</span><div><strong>POT LIMIT</strong><small>底池加注心算訓練</small></div></div><span className="dealer-level">DEALER TRAINING</span></header>
   <div className="dealer-content">
    <section className="dealer-intro"><div><p className="dealer-eyebrow">PRACTICE MODULE 02</p><h1>Pot 計算練習</h1><p>從乘法、連續加總到 Pot Raise，找出心算卡關的位置。</p></div></section>
-   <section className="dealer-mode-switch"><div><strong>選擇練習類型</strong><span>每輪 10 題，答題後立即顯示計算拆解</span></div><div className="dealer-mode-buttons">{drills.map(d=><button key={d.id} className={drill===d.id?'active':''} onClick={()=>changeDrill(d.id)}>{d.label}</button>)}</div><div className="dealer-mode-buttons dealer-pot-mode-buttons"><button className={practiceMode==='random'?'active':''} onClick={()=>setPracticeMode('random')}>隨機練習</button><button className={practiceMode==='adaptive'?'active':''} onClick={()=>setPracticeMode('adaptive')}>弱點加強</button></div><small>{practiceMode==='adaptive'?'依最近錯題與作答時間動態增加相應題型；每題可能切換練習類型。':drills.find(d=>d.id===drill)?.description}</small></section>
+   <section className="dealer-mode-switch"><div><strong>自適應練習</strong><span>每輪 10 題，依累積表現持續調整題型比例與難度</span></div><small>目前題型：${drills.find(d=>d.id===drill)?.label ?? "Pot Raise"}。系統會依答題正確率與作答時間，自動安排下一題。</small></section>
    <section className="dealer-stats"><div><Clock3 size={16}/><span>本輪平均</span><strong>{avg}{avg==='—'?'':'s'}</strong></div><div><Trophy size={16}/><span>正確率</span><strong>{accuracy}%</strong></div><div><span className="dealer-stat-symbol">題</span><span>已作答</span><strong>{records.length} / 10</strong></div></section>
    <section className="dealer-practice"><div className="dealer-section-heading"><div><span className="dealer-step">01</span><h2>{drills.find(d=>d.id===drill)?.label}</h2></div><span>請輸入答案</span></div>
     <div className="dealer-pot-question"><p>{question.prompt}</p><span>金額單位：K（千）</span></div>
