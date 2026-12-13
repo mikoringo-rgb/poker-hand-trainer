@@ -341,9 +341,9 @@ export default function ChipScene({counts,enabled}:Props){
       const xs=projected.map(p=>p.x),ys=projected.map(p=>p.y);
       const cw=Math.max(.1,Math.max(...xs)-Math.min(...xs));
       const ch=Math.max(.1,Math.max(...ys)-Math.min(...ys));
-      // Leave a 24% safety margin for plaque/chip edges, shadows and mobile
-      // browser rounding; fit to both axes so no denomination is cut off.
-      const viewH=Math.max(ch,cw/aspect)/.80;
+      // Keep a narrow 4% total framing margin while fitting both axes.
+      // This uses the mobile canvas more fully without clipping chip edges.
+      const viewH=Math.max(ch,cw/aspect)/.96;
       camera.left=-viewH*aspect/2;
       camera.right=viewH*aspect/2;
       camera.top=viewH/2;
