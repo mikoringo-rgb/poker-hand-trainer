@@ -1052,3 +1052,61 @@
     font-size:15px;
   }
 }
+
+
+/* Unified hand-strength visual language: ivory canvas, coffee felt, champagne accents. */
+.hand-strength-content{width:min(100% - 28px,680px);padding-bottom:28px}
+.hand-strength-settings{margin-bottom:15px}
+.hand-strength-settings .dealer-section-heading>span{display:flex;align-items:center;gap:5px}
+.hand-strength-mode-list{display:grid;gap:9px}
+.hand-strength-mode-card{
+  width:100%;display:flex;align-items:center;gap:12px;padding:14px;
+  border:1px solid #e6ddce;border-radius:12px;background:#faf7f0;
+  color:#49382a;text-align:left;transition:background .16s,border-color .16s,transform .16s;
+}
+.hand-strength-mode-card.selected{background:#f2ead9;border-color:#c9b27c;box-shadow:inset 0 0 0 1px #d8c89f}
+.hand-strength-mode-card:active{transform:scale(.99)}
+.hand-strength-mode-check{
+  width:25px;height:25px;display:grid;place-items:center;flex:none;
+  border:1px solid #d7cbb6;border-radius:50%;color:#fff;background:#fff;
+}
+.hand-strength-mode-card.selected .hand-strength-mode-check{background:#927343;border-color:#927343}
+.hand-strength-mode-copy{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.hand-strength-mode-copy strong{font-size:15px;color:#49382a}
+.hand-strength-mode-copy small{font-size:11px;color:#93836e}
+.hand-strength-mode-tag{font-size:9px;letter-spacing:.12em;font-weight:800;color:#a58b56}
+.hand-strength-player-count{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.hand-strength-player-count button{
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:13px 8px;
+  border:1px solid #e6ddce;border-radius:11px;background:#faf7f0;color:#59432e;
+}
+.hand-strength-player-count button.selected{background:#f2ead9;border-color:#c9b27c;box-shadow:inset 0 0 0 1px #d8c89f}
+.hand-strength-player-count button strong{font-family:Georgia,serif;font-size:23px}
+.hand-strength-player-count button small{font-size:10px;color:#97866e}
+.hand-strength-start{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:12px;
+  margin:3px 0 18px;padding:16px;border:0;border-radius:11px;
+  background:#8e7041;color:#fff;font-size:14px;font-weight:750;
+  box-shadow:0 4px 12px #5a43201a;
+}
+.hand-strength-start span{font-size:19px;line-height:1}
+.hand-strength-board{background:#f4f0e7!important;color:#f8f3e9}
+.hand-strength-board>.absolute.inset-0{
+  inset:10px!important;border-radius:20px!important;
+  background:radial-gradient(ellipse at 50% 38%,#594532 0%,#38291f 62%,#211811 100%)!important;
+  box-shadow:0 5px 20px #38291f20;
+}
+.hand-strength-board [data-testid="button-back"],
+.hand-strength-board [data-testid="button-new-game"]{
+  background:#f5f0e7!important;color:#5c4934!important;border:1px solid #d8c8aa!important;
+}
+.hand-strength-board [data-testid="button-submit"]{
+  background:#987849!important;color:#fff!important;border-color:#987849!important;
+}
+.hand-strength-board [data-testid="button-submit"]:hover{background:#806337!important}
+.hand-strength-board-bigo .text-green-400{color:#d9bd7e!important}
+@media(max-width:560px){
+  .hand-strength-content{width:calc(100% - 22px)}
+  .hand-strength-mode-card{padding:12px}
+  .hand-strength-board>.absolute.inset-0{inset:6px!important;border-radius:16px!important}
+}
