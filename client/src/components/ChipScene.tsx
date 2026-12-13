@@ -317,21 +317,39 @@ export default function ChipScene({counts,enabled}:Props){
     const resize=()=>{
       const w=Math.max(280,root.clientWidth),h=Math.max(240,root.clientHeight);
       renderer.setSize(w,h,false);
-      const aspect=w/h,bounds=new THREE.Box3();
+      const aspect=w/h;
+      // Update every nested group/mesh transform before measuring bounds.
+      // Without this, Box3 can read stale world matrices and omit translated
+      // stacks/loose chips, causing them to be clipped on narrow phone viewports.
+      scene.updateMatrixWorld(true);
+      const bounds=new THREE.Box3();
       scene.traverse(o=>{if(o instanceof THREE.Mesh&&o!==ground)bounds.expandByObject(o);});
       if(bounds.isEmpty())return;
       const center=bounds.getCenter(new THREE.Vector3());
       const direction=new THREE.Vector3(.08,1.2,1.35).normalize();
-      camera.position.copy(center).addScaledVector(direction,35);camera.lookAt(center);camera.updateMatrixWorld(true);
+      camera.position.copy(center).addScaledVector(direction,35);
+      camera.lookAt(center);
+      camera.updateMatrixWorld(true);
       const projected:THREE.Vector3[]=[];
       for(let x=0;x<2;x++)for(let y=0;y<2;y++)for(let z=0;z<2;z++){
-        projected.push(new THREE.Vector3(x?bounds.max.x:bounds.min.x,y?bounds.max.y:bounds.min.y,z?bounds.max.z:bounds.min.z).applyMatrix4(camera.matrixWorldInverse));
+        projected.push(new THREE.Vector3(
+          x?bounds.max.x:bounds.min.x,
+          y?bounds.max.y:bounds.min.y,
+          z?bounds.max.z:bounds.min.z
+        ).applyMatrix4(camera.matrixWorldInverse));
       }
       const xs=projected.map(p=>p.x),ys=projected.map(p=>p.y);
-      const cw=Math.max(.1,Math.max(...xs)-Math.min(...xs)),ch=Math.max(.1,Math.max(...ys)-Math.min(...ys));
-      const viewH=Math.max(ch,cw/aspect)/1.16; // tighter camera framing: enlarge readable chip faces without changing chip counts
-      camera.left=-viewH*aspect/2;camera.right=viewH*aspect/2;camera.top=viewH/2;camera.bottom=-viewH/2;
-      camera.updateProjectionMatrix();renderer.render(scene,camera);
+      const cw=Math.max(.1,Math.max(...xs)-Math.min(...xs));
+      const ch=Math.max(.1,Math.max(...ys)-Math.min(...ys));
+      // Leave a 24% safety margin for plaque/chip edges, shadows and mobile
+      // browser rounding; fit to both axes so no denomination is cut off.
+      const viewH=Math.max(ch,cw/aspect)/.80;
+      camera.left=-viewH*aspect/2;
+      camera.right=viewH*aspect/2;
+      camera.top=viewH/2;
+      camera.bottom=-viewH/2;
+      camera.updateProjectionMatrix();
+      renderer.render(scene,camera);
     };
     const observer=new ResizeObserver(resize);observer.observe(root);resize();
     let frame=0;const animate=()=>{renderer.render(scene,camera);frame=requestAnimationFrame(animate);};frame=requestAnimationFrame(animate);
