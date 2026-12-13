@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import ChipScene from '../components/ChipScene';
 import { useLocation } from 'wouter';
 import { ChevronDown, ChevronLeft, Clock3, Menu, RotateCcw, Trophy, ChartNoAxesCombined } from 'lucide-react';
-import { getModuleHistory, savePracticeSession, type PracticeQuestionRecord, type PracticeSessionRecord } from '../lib/practiceHistory';
+import { readPracticeHistory, savePracticeSession, type PracticeQuestionRecord, type PracticeSessionRecord } from '../lib/practiceHistory';
 
 type Denomination = 500000 | 100000 | 25000 | 5000;
 type DenominationConfig = { value: Denomination; label: string; color: string; stackSize: number; kind: 'plaque' | 'chip' };
@@ -53,7 +53,7 @@ export default function DealerSkills() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sessionComplete, setSessionComplete] = useState(false);
   const [questionRecords, setQuestionRecords] = useState<PracticeQuestionRecord[]>([]);
-  const [historyRecords, setHistoryRecords] = useState<PracticeSessionRecord[]>(() => getModuleHistory('dealer-skills'));
+  const [historyRecords, setHistoryRecords] = useState<PracticeSessionRecord[]>(() => readPracticeHistory());
   const [historyOpen, setHistoryOpen] = useState(false);
 
   useEffect(() => {
@@ -116,7 +116,7 @@ export default function DealerSkills() {
         questions: nextRecords,
         settings: { denominations: enabled, maxCount },
       };
-      setHistoryRecords(savePracticeSession(session).filter((item) => item.module === 'dealer-skills'));
+      setHistoryRecords(savePracticeSession(session));
     }
   };
 
@@ -248,7 +248,7 @@ function PracticeHistoryPanel({ records, onClose }: { records: PracticeSessionRe
     <section className="dealer-history-panel">
       <div className="dealer-history-heading"><div><strong>最近 10 次練習</strong><span>點碼與未來牌力判斷共用紀錄空間</span></div><button onClick={onClose}>收起</button></div>
       {history.length ? history.map((session) => <div className="dealer-history-item" key={session.id}>
-        <div><strong>{new Date(session.completedAt).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' })} 點碼練習</strong><span>{session.questionCount} 題 · {session.durationMs ? Math.round(session.durationMs / 1000) : 0} 秒</span></div>
+        <div><strong>{new Date(session.completedAt).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' })} {session.module === 'hand-strength' ? '牌力判斷' : '點碼練習'}</strong><span>{session.questionCount} 題 · {session.durationMs ? Math.round(session.durationMs / 1000) : 0} 秒</span></div>
         <strong>{session.questionCount ? Math.round(session.correctCount / session.questionCount * 100) : 0}%</strong>
       </div>) : <p className="dealer-history-empty">完成一輪 20 題後，紀錄會顯示在這裡。</p>}
     </section>
