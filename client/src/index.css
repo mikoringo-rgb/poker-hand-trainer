@@ -1017,3 +1017,14 @@
 .dealer-pot-explanation{margin-top:14px;padding:14px;border-radius:12px;background:#f6f1e8;color:#5f4a30}
 .dealer-pot-explanation p{margin:7px 0 0;line-height:1.65;font-size:14px}
 .dealer-pot-next{margin-top:14px;width:100%;padding:13px;border:0;border-radius:10px;background:#8e7041;color:white;font-weight:700}
+
+
+/* Dealer Skills module selection hub */
+.dealer-skill-hub{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}
+.dealer-skill-hub-card{width:100%;display:flex;align-items:center;gap:14px;padding:22px 18px;border:1px solid #e7dcc9;border-radius:16px;background:#fffdf8;color:#765b35;text-align:left;box-shadow:0 2px 8px rgba(70,50,25,.035)}
+.dealer-skill-hub-card:active{transform:scale(.99)}
+.dealer-skill-hub-icon{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:13px;background:#f3ecdf;color:#8e7041}
+.dealer-skill-hub-copy{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
+.dealer-skill-hub-copy strong{font-size:17px;color:#59432e}
+.dealer-skill-hub-copy small{font-size:12px;line-height:1.5;color:#94836e}
+.dealer-skill-hub-card>svg:last-child{flex:none;color:#8e7041}
