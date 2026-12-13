@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import ChipScene from '../components/ChipScene';
 import { useLocation } from 'wouter';
-import { ChevronDown, ChevronLeft, Clock3, Menu, RotateCcw, Trophy, BarChart3 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Clock3, Menu, RotateCcw, Trophy, BarChart3, Calculator } from 'lucide-react';
 import { readPracticeHistory, savePracticeSession, type PracticeQuestionRecord, type PracticeSessionRecord } from '../lib/practiceHistory';
 import { buildAdaptiveQuestion, classifyError, getAdaptiveTargets, getQuestionFeatures, summarizeErrorPatterns, summarizeErrorContexts } from '../lib/practiceAnalysis';
 
@@ -168,7 +168,7 @@ export default function DealerSkills() {
         <div className="dealer-brand"><span className="dealer-brand-mark">D</span><div><strong>DEALER SKILLS</strong><small>荷官技能訓練</small></div></div>
         <div className="dealer-menu-wrap">
           <button className="dealer-icon-button" onClick={() => setMenuOpen((value) => !value)} aria-label="開啟導覽選單"><Menu size={21} /></button>
-          {menuOpen && <div className="dealer-menu"><button onClick={() => { setMenuOpen(false); navigate('/'); }}>訓練首頁</button><button onClick={() => { setMenuOpen(false); navigate('/'); }}>牌力判斷練習</button><button className="active">點碼練習</button><button onClick={() => { setHistoryOpen((value) => !value); setMenuOpen(false); }}>練習分析紀錄</button></div>}
+          {menuOpen && <div className="dealer-menu"><button onClick={() => { setMenuOpen(false); navigate('/'); }}>訓練首頁</button><button onClick={() => { setMenuOpen(false); navigate('/'); }}>牌力判斷練習</button><button className="active">點碼練習</button><button onClick={() => { setMenuOpen(false); navigate('/pot-practice'); }}>Pot 計算練習</button><button onClick={() => { setHistoryOpen((value) => !value); setMenuOpen(false); }}>練習分析紀錄</button></div>}
         </div>
       </header>
 
@@ -179,6 +179,7 @@ export default function DealerSkills() {
         </section>
 
         {historyOpen && <PracticeHistoryPanel records={historyRecords} onClose={() => setHistoryOpen(false)} />}
+        <button className="dealer-pot-entry" onClick={() => navigate('/pot-practice')}><Calculator size={18}/><span><strong>Pot 計算練習</strong><small>倍數心算、混合加總與 Pot Raise</small></span><ChevronLeft size={18}/></button>
         <section className="dealer-mode-switch" aria-label="出題模式">
           <div><strong>出題模式</strong><span>{practiceMode === 'adaptive' ? '依照最近練習中的疑似弱點增加題目' : '維持原本隨機出題'}</span></div>
           <div className="dealer-mode-buttons">
