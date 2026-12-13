@@ -183,7 +183,7 @@ function addLoose(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,count:nu
   // Rows overlap only within their own denomination; other denominations get a clear lane.
   const pitchX=d.plaque ? .94 : .72;
   const pitchZ=d.plaque ? .82 : .76;
-  const cols=Math.min(9,count);
+  const cols=Math.min(5,count);
   gridPoints(count,pitchX,pitchZ,cols).forEach((p,i)=>{
     const chip=make(d);
     chip.position.set(origin.x+p.x,.012,origin.z+p.z);
@@ -218,7 +218,7 @@ function placeLooseZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:La
   for(const l of layouts){
     if(!l.loose)continue;
     const pitchZ=l.denom.plaque?.82:.76;
-    const rows=Math.ceil(l.loose/9);
+    const rows=Math.ceil(l.loose/5);
     addLoose(scene,make,l.denom,l.loose,{x:origin.x,z});
     z+=rows*pitchZ+.78;
   }
