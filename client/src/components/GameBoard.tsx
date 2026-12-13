@@ -93,6 +93,9 @@ export default function GameBoard({
   const [standardSelectedCards, setStandardSelectedCards] =
     useState<CardSelections>({});
 
+  const [activeStandardPlayerId, setActiveStandardPlayerId] =
+    useState(1);
+
   const [standardResult, setStandardResult] = useState<{
     winnerCorrect: boolean;
     usedCardsCorrect: boolean;
@@ -282,6 +285,7 @@ export default function GameBoard({
 
     setStandardSelectedCards({});
     setStandardResult(null);
+    setActiveStandardPlayerId(1);
 
     setSelectedHighCards({});
     setSelectedLowCards({});
@@ -1067,7 +1071,7 @@ export default function GameBoard({
                               card={
                                 card
                               }
-                              size="bigO"
+                              size="bigOHand"
                               clickable={
                                 !showResult
                               }
@@ -1128,7 +1132,7 @@ export default function GameBoard({
                   BOARD
                 </div>
 
-                <div className="flex flex-1 justify-center gap-[clamp(3px,1vw,6px)]">
+                <div className="flex flex-1 justify-center gap-[clamp(9px,2.2vw,14px)]">
                   {communityCards.map(
                     (
                       card,
@@ -1287,7 +1291,7 @@ export default function GameBoard({
                       <PlayingCard
                         key={`p${playerId}-hole-${cardIndex}`}
                         card={card}
-                        size="bigO"
+                        size="bigOHand"
                         clickable={!showResult}
                         onClick={() => updateStandardSelection(playerId, card)}
                         selectedHigh={!showResult && selected.some((item) => sameCard(item, card))}
