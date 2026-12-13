@@ -58,9 +58,14 @@ export default function DealerSkills() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [practiceMode, setPracticeMode] = useState<'random' | 'adaptive'>('random');
   const adaptiveTargets = getAdaptiveTargets(historyRecords);
+  const availableAdaptiveTargets = adaptiveTargets.filter((target) => {
+    if (target === 'many-denominations') return enabled.length >= 3;
+    if (target === 'high-chip-count') return true;
+    return enabled.includes(Number(target.split(':')[0]) as Denomination);
+  });
   const createNextQuestion = (denoms = enabled, limit = maxCount) => {
-    if (practiceMode !== 'adaptive' || adaptiveTargets.length === 0) return makeQuestion(denoms, limit);
-    const counts = buildAdaptiveQuestion(denoms, limit, adaptiveTargets);
+    if (practiceMode !== 'adaptive' || availableAdaptiveTargets.length === 0) return makeQuestion(denoms, limit);
+    const counts = buildAdaptiveQuestion(denoms, limit, availableAdaptiveTargets);
     return { counts: counts as Record<Denomination, number>, total: calculateTotal(counts as Partial<Record<Denomination, number>>, denoms) };
   };
 
@@ -178,9 +183,9 @@ export default function DealerSkills() {
           <div><strong>出題模式</strong><span>{practiceMode === 'adaptive' ? '依照最近練習中的疑似弱點增加題目' : '維持原本隨機出題'}</span></div>
           <div className="dealer-mode-buttons">
             <button className={practiceMode === 'random' ? 'active' : ''} onClick={() => { setPracticeMode('random'); setQuestion(makeQuestion(enabled, maxCount)); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}>隨機練習</button>
-            <button className={practiceMode === 'adaptive' ? 'active' : ''} disabled={adaptiveTargets.length === 0} onClick={() => { setPracticeMode('adaptive'); const counts = buildAdaptiveQuestion(enabled, maxCount, adaptiveTargets); setQuestion({ counts: counts as Record<Denomination, number>, total: calculateTotal(counts as Partial<Record<Denomination, number>>, enabled) }); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}>弱點加強</button>
+            <button className={practiceMode === 'adaptive' ? 'active' : ''} disabled={availableAdaptiveTargets.length === 0} onClick={() => { setPracticeMode('adaptive'); const counts = buildAdaptiveQuestion(enabled, maxCount, availableAdaptiveTargets); setQuestion({ counts: counts as Record<Denomination, number>, total: calculateTotal(counts as Partial<Record<Denomination, number>>, enabled) }); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}>弱點加強</button>
           </div>
-          {adaptiveTargets.length === 0 && <small>完成練習並累積至少 2 次相同配置特徵的錯誤後，即可啟用弱點加強。</small>}
+          {availableAdaptiveTargets.length === 0 && <small>完成練習並累積至少 2 次相同配置特徵的錯誤後，即可啟用弱點加強。</small>}
         </section>
         <section className="dealer-stats" aria-label="本次練習統計">
           <div><Clock3 size={16} /><span>練習時間</span><strong>{elapsedLabel}</strong></div>
