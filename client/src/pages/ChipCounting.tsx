@@ -186,7 +186,7 @@ export default function DealerSkills() {
             <button className={practiceMode === 'random' ? 'active' : ''} onClick={() => { setPracticeMode('random'); setQuestion(makeQuestion(enabled, maxCount)); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}>隨機練習</button>
             <button className={practiceMode === 'adaptive' ? 'active' : ''} disabled={availableAdaptiveTargets.length === 0} onClick={() => { setPracticeMode('adaptive'); const counts = buildAdaptiveQuestion(enabled, maxCount, availableAdaptiveTargets); setQuestion({ counts: counts as Record<Denomination, number>, total: calculateTotal(counts as Partial<Record<Denomination, number>>, enabled) }); setAnswer(''); setFeedback(null); setQuestionStartedAt(null); }}>弱點加強</button>
           </div>
-          {availableAdaptiveTargets.length === 0 && <small>完成練習並累積至少 2 次相同配置特徵的錯誤後，即可啟用弱點加強。</small>}
+          {availableAdaptiveTargets.length === 0 && <small>完成練習後，系統會依錯題與較慢的作答紀錄逐步調整弱點題型。</small>}
         </section>
         <section className="dealer-stats" aria-label="本次練習統計">
           <div><Clock3 size={16} /><span>練習時間</span><strong>{elapsedLabel}</strong></div>
