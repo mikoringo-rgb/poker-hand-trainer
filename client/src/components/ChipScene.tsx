@@ -179,11 +179,11 @@ function addStack(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,size:num
 }
 
 function addLoose(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,count:number,origin:Point){
-  // Loose pieces are deliberately arranged in a single denomination lane.
-  // Same-denomination pieces overlap by roughly one third; different lanes never touch.
-  const pitchX=d.plaque ? .88 : .68;
-  const pitchZ=d.plaque ? .78 : .72;
-  const cols=Math.min(5,count);
+  // Use the full table width: same-denomination pieces form compact, countable rows.
+  // Rows overlap only within their own denomination; other denominations get a clear lane.
+  const pitchX=d.plaque ? .94 : .72;
+  const pitchZ=d.plaque ? .82 : .76;
+  const cols=Math.min(9,count);
   gridPoints(count,pitchX,pitchZ,cols).forEach((p,i)=>{
     const chip=make(d);
     chip.position.set(origin.x+p.x,.012,origin.z+p.z);
@@ -197,7 +197,8 @@ function placeStackZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:La
   // Each denomination receives its own compact lane. No lane is allowed to
   // overlap another, even when a question generates several rows of stacks.
   let z=origin.z;
-  const cols=large?3:4;
+  // More columns distribute stacks laterally instead of building a narrow vertical column.
+  const cols=large?4:5;
   for(const l of layouts){
     if(!l.stacks.length)continue;
     const px=l.denom.plaque?1.62:1.24;
@@ -211,15 +212,15 @@ function placeStackZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:La
 }
 
 function placeLooseZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:Layout[],origin:Point){
-  // One row per denomination, sorted by face value (500K → 5K).
-  // The vertical gap is larger than the chip depth so denominations cannot collide.
+  // Each denomination gets a wide horizontal lane, sorted 500K → 100K → 25K → 5K.
+  // The lanes remain separate; only pieces of the same denomination may overlap.
   let z=origin.z;
   for(const l of layouts){
     if(!l.loose)continue;
-    const pitchZ=l.denom.plaque?.78:.72;
-    const rows=Math.ceil(l.loose/5);
+    const pitchZ=l.denom.plaque?.82:.76;
+    const rows=Math.ceil(l.loose/9);
     addLoose(scene,make,l.denom,l.loose,{x:origin.x,z});
-    z+=rows*pitchZ+1.0;
+    z+=rows*pitchZ+.78;
   }
 }
 
@@ -256,10 +257,10 @@ export default function ChipScene({counts,enabled}:Props){
     const medium=layouts.filter(l=>l.denom.value!==100000);
     const hasLarge=large.some(l=>l.stacks.length),hasMedium=medium.some(l=>l.stacks.length);
     const hasLoose=layouts.some(l=>l.loose>0);
-    const largeEnd=hasLarge?placeStackZone(scene,factory.make,large,{x:-2.15,z:-1.0},true):-1.0;
-    const mediumEnd=hasMedium?placeStackZone(scene,factory.make,medium,{x:hasLarge ? -0.05 : -2.15,z:-1.0},false):-1.0;
+    const largeEnd=hasLarge?placeStackZone(scene,factory.make,large,{x:-2.35,z:-1.0},true):-1.0;
+    const mediumEnd=hasMedium?placeStackZone(scene,factory.make,medium,{x:hasLarge ? 1.15 : -2.35,z:-1.0},false):-1.0;
     const stackEnd=Math.max(largeEnd,mediumEnd);
-    if(hasLoose)placeLooseZone(scene,factory.make,layouts,{x:-2.55,z:stackEnd+.65});
+    if(hasLoose)placeLooseZone(scene,factory.make,layouts,{x:-3.0,z:stackEnd+.65});
 
     const camera=new THREE.OrthographicCamera(-4,4,2.5,-2.5,.1,100);
     const resize=()=>{
