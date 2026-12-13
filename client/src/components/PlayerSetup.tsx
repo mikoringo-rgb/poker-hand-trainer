@@ -1,150 +1,97 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { ArrowLeft, Check, Users } from 'lucide-react';
 
 type GameMode = 'holdem' | 'omaha' | 'big-o';
 
 interface PlayerSetupProps {
-  onStart: (
-    playerCount: number,
-    gameMode: GameMode
-  ) => void;
+  onStart: (playerCount: number, gameMode: GameMode) => void;
+  onBack?: () => void;
 }
 
-export default function PlayerSetup({
-  onStart,
-}: PlayerSetupProps) {
+export default function PlayerSetup({ onStart, onBack }: PlayerSetupProps) {
   const [playerCount, setPlayerCount] = useState(4);
-  const [gameMode, setGameMode] =
-    useState<GameMode>('big-o');
+  const [gameMode, setGameMode] = useState<GameMode>('big-o');
 
-  const gameModes: {
-    value: GameMode;
-    title: string;
-    description: string;
-  }[] = [
-    {
-      value: 'holdem',
-      title: "Texas Hold'em",
-      description: '2 hole cards',
-    },
-    {
-      value: 'omaha',
-      title: 'Omaha',
-      description: '4 hole cards · Exactly 2 + 3',
-    },
-    {
-      value: 'big-o',
-      title: 'Big O',
-      description: '5 hole cards · Hi-Lo 8 or Better',
-    },
+  const gameModes: { value: GameMode; title: string; description: string; tag: string }[] = [
+    { value: 'holdem', title: "Texas Hold'em", description: '2 hole cards', tag: 'HOLDEM' },
+    { value: 'omaha', title: 'Omaha', description: '4 hole cards · Exactly 2 + 3', tag: 'OMAHA' },
+    { value: 'big-o', title: 'Big O', description: '5 hole cards · Hi-Lo 8 or Better', tag: 'HI-LO' },
   ];
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-6">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-center text-3xl font-bold">
-            Poker Hand Trainer
-          </CardTitle>
-        </CardHeader>
+    <main className="dealer-shell hand-strength-setup">
+      <header className="dealer-header">
+        <button className="dealer-icon-button" onClick={onBack} aria-label="返回訓練首頁">
+          <ArrowLeft size={20} />
+        </button>
+        <div className="dealer-brand">
+          <span className="dealer-brand-mark">P</span>
+          <div><strong>HAND STRENGTH</strong><small>牌力判斷練習</small></div>
+        </div>
+        <span className="dealer-level">POKER TRAINING</span>
+      </header>
 
-        <CardContent className="space-y-6">
+      <div className="dealer-content hand-strength-content">
+        <section className="dealer-intro">
           <div>
-            <div className="text-lg font-semibold mb-3">
-              Game
-            </div>
-
-            <div className="flex flex-col gap-3">
-              {gameModes.map((mode) => {
-                const isSelected =
-                  gameMode === mode.value;
-
-                return (
-                  <button
-                    key={mode.value}
-                    type="button"
-                    onClick={() =>
-                      setGameMode(mode.value)
-                    }
-                    className={[
-                      'w-full rounded-xl border px-4 py-4 text-left transition-all',
-                      'flex items-center justify-between gap-4',
-                      isSelected
-                        ? 'bg-green-600 border-green-700 text-white'
-                        : 'bg-white border-slate-300 text-slate-900',
-                    ].join(' ')}
-                  >
-                    <span className="text-lg font-semibold whitespace-nowrap">
-                      {mode.title}
-                    </span>
-
-                    <span
-                      className={[
-                        'text-sm text-right',
-                        isSelected
-                          ? 'text-white/85'
-                          : 'text-slate-500',
-                      ].join(' ')}
-                    >
-                      {mode.description}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <p className="dealer-eyebrow">PRACTICE MODULE 01</p>
+            <h1>牌力判斷練習</h1>
+            <p>選擇遊戲模式與玩家人數，開始判斷牌力。</p>
           </div>
+        </section>
 
-          <div>
-            <div className="text-lg font-semibold mb-3">
-              Players
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-              {[2, 3, 4].map((count) => {
-                const isSelected =
-                  playerCount === count;
-
-                return (
-                  <button
-                    key={count}
-                    type="button"
-                    onClick={() =>
-                      setPlayerCount(count)
-                    }
-                    className={[
-                      'rounded-xl border py-4 text-xl font-medium transition-all',
-                      isSelected
-                        ? 'bg-green-600 border-green-700 text-white'
-                        : 'bg-white border-slate-300 text-slate-900',
-                    ].join(' ')}
-                  >
-                    {count}
-                  </button>
-                );
-              })}
-            </div>
+        <section className="dealer-settings hand-strength-settings">
+          <div className="dealer-section-heading">
+            <div><span className="dealer-step">01</span><h2>選擇遊戲模式</h2></div>
+            <span>GAME MODE</span>
           </div>
+          <div className="hand-strength-mode-list">
+            {gameModes.map((mode) => {
+              const selected = gameMode === mode.value;
+              return (
+                <button
+                  key={mode.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setGameMode(mode.value)}
+                  className={`hand-strength-mode-card ${selected ? 'selected' : ''}`}
+                >
+                  <span className="hand-strength-mode-check">{selected ? <Check size={16} /> : null}</span>
+                  <span className="hand-strength-mode-copy">
+                    <strong>{mode.title}</strong>
+                    <small>{mode.description}</small>
+                  </span>
+                  <span className="hand-strength-mode-tag">{mode.tag}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-          <Button
-            type="button"
-            onClick={() =>
-              onStart(
-                playerCount,
-                gameMode
-              )
-            }
-            className="w-full h-14 text-xl font-semibold bg-green-600 hover:bg-green-700"
-          >
-            Start Training
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+        <section className="dealer-settings hand-strength-settings">
+          <div className="dealer-section-heading">
+            <div><span className="dealer-step">02</span><h2>玩家人數</h2></div>
+            <span><Users size={13} /> PLAYERS</span>
+          </div>
+          <div className="hand-strength-player-count">
+            {[2, 3, 4].map((count) => (
+              <button
+                key={count}
+                type="button"
+                aria-pressed={playerCount === count}
+                onClick={() => setPlayerCount(count)}
+                className={playerCount === count ? 'selected' : ''}
+              >
+                <strong>{count}</strong><small>{count === 2 ? 'Heads-up' : 'Players'}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <button className="hand-strength-start" type="button" onClick={() => onStart(playerCount, gameMode)}>
+          開始牌力練習 <span>→</span>
+        </button>
+      </div>
+    </main>
   );
 }
