@@ -159,6 +159,32 @@ export default function GameBoard({
     }
   }, [bigOHistory]);
 
+  type StandardAttempt = {
+    timestamp: number;
+    mode: 'holdem' | 'omaha';
+    time: number;
+    winnerCorrect: boolean;
+    winningHandRank: number;
+    winningHandName: string;
+    isChop: boolean;
+  };
+
+  const [standardHistory, setStandardHistory] = useState<StandardAttempt[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('poker-hand-trainer-standard-history') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('poker-hand-trainer-standard-history', JSON.stringify(standardHistory));
+    } catch {
+      // Keep the current session usable when browser storage is unavailable.
+    }
+  }, [standardHistory]);
+
   // ─────────────────────────────────────────────
   // Deal
   // ─────────────────────────────────────────────
@@ -177,11 +203,14 @@ export default function GameBoard({
       lowWinner: bigOHistory.filter((item) => !item.lowWinnerCorrect).length,
       lowUsed: bigOHistory.filter((item) => !item.lowUsedCardsCorrect).length,
     };
+    const modeHistory = standardHistory.filter((item) => item.mode === gameMode);
+    const candidateCount = gameMode === 'big-o'
+      ? (bigOHistory.length >= 3 ? 12 : 1)
+      : (modeHistory.length >= 3 ? 16 : 1);
 
     let hands: Card[][] = [];
     let board: Card[] = [];
     let bestScore = -1;
-    const candidateCount = gameMode === 'big-o' && bigOHistory.length >= 3 ? 12 : 1;
 
     for (let candidate = 0; candidate < candidateCount; candidate++) {
       const deck = createDeck();
@@ -223,6 +252,20 @@ export default function GameBoard({
         if (hasLowChop || hasHighChop) score += weakCounts.highWinner * 2;
         if (hasAlternativeHigh) score += weakCounts.highUsed;
         if (hasAlternativeLow) score += weakCounts.lowUsed;
+      }
+
+      if (gameMode !== 'big-o' && modeHistory.length >= 3) {
+        const candidateEvaluations = candidateHands.map((hand, index) => {
+          const result = gameMode === 'omaha'
+            ? evaluateOmahaHand(hand, candidateBoard)
+            : evaluateHand(hand, candidateBoard);
+          return { playerId: index + 1, ...result };
+        });
+        const candidateWinners = determineWinners(candidateEvaluations);
+        const winningRank = candidateEvaluations.find((item) => item.playerId === candidateWinners[0])?.rank ?? 1;
+        const isChop = candidateWinners.length > 1;
+        score += modeHistory.filter((item) => !item.winnerCorrect && item.winningHandRank === winningRank).length * 3;
+        score += modeHistory.filter((item) => !item.winnerCorrect && item.isChop === isChop).length;
       }
 
       if (score > bestScore) {
@@ -724,6 +767,20 @@ export default function GameBoard({
         : '答錯了，再試一次',
       time: currentTime,
     });
+
+    const winningEvaluation = evaluations.find((item) => item.playerId === actualWinners[0]);
+    setStandardHistory((previous) => [
+      ...previous,
+      {
+        timestamp: Date.now(),
+        mode: gameMode,
+        time: currentTime,
+        winnerCorrect: isCorrect,
+        winningHandRank: winningEvaluation?.rank ?? 1,
+        winningHandName: winningEvaluation?.name ?? 'Unknown',
+        isChop: actualWinners.length > 1,
+      },
+    ].slice(-100));
   };
 
   const winners =
@@ -1441,6 +1498,50 @@ export default function GameBoard({
           </div>
         </div>
       </div>
+
+      {showResult && feedback && (() => {
+        const attempts = standardHistory.filter((item) => item.mode === gameMode);
+        const incorrect = attempts.filter((item) => !item.winnerCorrect);
+        const rankStats = Array.from(new Set(incorrect.map((item) => item.winningHandName)))
+          .map((name) => ({ name, errors: incorrect.filter((item) => item.winningHandName === name).length }))
+          .sort((a, b) => b.errors - a.errors);
+        const chopErrors = incorrect.filter((item) => item.isChop).length;
+        const accuracy = attempts.length
+          ? Math.round(attempts.filter((item) => item.winnerCorrect).length / attempts.length * 100)
+          : 0;
+        return (
+          <div className="relative z-30 mx-3 mb-3 rounded-xl border border-white/15 bg-neutral-950/95 p-3 text-white shadow-xl">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-amber-200">錯誤分析・弱點出題</span>
+              <span className="text-[10px] text-white/55">{attempts.length} 題紀錄 · 正確率 {accuracy}%</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
+              <div className="rounded-lg bg-white/5 p-2">
+                <div className="text-white/55">Winner 判斷錯誤</div>
+                <div className="mt-1 text-base font-semibold text-red-300">{incorrect.length} 次</div>
+              </div>
+              <div className="rounded-lg bg-white/5 p-2">
+                <div className="text-white/55">Chop 判斷情境錯誤</div>
+                <div className="mt-1 text-base font-semibold text-red-300">{chopErrors} 次</div>
+              </div>
+            </div>
+            {rankStats.length > 0 ? (
+              <div className="mt-2 border-t border-white/10 pt-2 text-[10px]">
+                <div className="mb-1 text-white/55">容易判斷錯誤的獲勝牌型</div>
+                {rankStats.slice(0, 3).map((item) => (
+                  <div key={item.name} className="flex justify-between py-0.5">
+                    <span className="text-white/80">{item.name}</span>
+                    <span className="text-red-300">{item.errors} 次</span>
+                  </div>
+                ))}
+                <div className="mt-1 text-amber-100">下一手會優先抽取曾經判斷錯誤的牌型與 Chop 情境。</div>
+              </div>
+            ) : (
+              <div className="mt-2 text-[10px] text-white/50">目前沒有錯誤紀錄；答錯後會累積弱點，並提高相關牌型情境的出題比重。</div>
+            )}
+          </div>
+        );
+      })()}
 
       {feedback && (
         <FeedbackBanner
