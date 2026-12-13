@@ -71,7 +71,7 @@ function makeFaceTexture(d: Denom): THREE.CanvasTexture {
     }
     c.fillStyle = d.accent; c.font = 'bold 54px Georgia'; c.textAlign='center'; c.textBaseline='middle';
     c.fillText('♠',cx,345);
-    c.fillStyle = '#fffaf0'; c.font = 'bold 218px Arial'; c.fillText(d.label,cx,525);
+    c.fillStyle = d.value === 5000 ? '#101820' : '#fffaf0'; c.font = 'bold 218px Arial'; c.fillText(d.label,cx,525);
     c.strokeStyle = d.accent; c.lineWidth = 7; c.beginPath(); c.arc(cx,cy,300,0,Math.PI*2); c.stroke();
     c.fillStyle = '#f7e8c3'; c.font = 'bold 27px Arial'; c.fillText('CASINO • DEALER SERIES • CASINO',cx,675);
   }
@@ -179,39 +179,46 @@ function addStack(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,size:num
 }
 
 function addLoose(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,count:number,origin:Point){
-  const pitchX=d.plaque? 1.02:.76, pitchZ=d.plaque?.58:.52;
-  gridPoints(count,pitchX,pitchZ,Math.min(5,count)).forEach((p,i)=>{
-    const chip=make(d), packet=i%4;
-    chip.position.set(origin.x+p.x+(Math.floor(i/4)%2)*.06,.012+packet*.018,origin.z+p.z+packet*.045);
-    chip.rotation.y=(i%2?1:-1)*.025;
+  // Loose pieces are deliberately arranged in a single denomination lane.
+  // Same-denomination pieces overlap by roughly one third; different lanes never touch.
+  const pitchX=d.plaque ? .88 : .68;
+  const pitchZ=d.plaque ? .78 : .72;
+  const cols=Math.min(5,count);
+  gridPoints(count,pitchX,pitchZ,cols).forEach((p,i)=>{
+    const chip=make(d);
+    chip.position.set(origin.x+p.x,.012,origin.z+p.z);
+    // Keep every piece parallel: the half-overlap remains readable and countable.
+    chip.rotation.y=0;
     scene.add(chip);
   });
 }
 
 function placeStackZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:Layout[],origin:Point,large:boolean){
-  let x=origin.x,z=origin.z,rowDepth=0;
-  const maxWidth=large?4.9:6.1;
+  // Each denomination receives its own compact lane. No lane is allowed to
+  // overlap another, even when a question generates several rows of stacks.
+  let z=origin.z;
+  const cols=large?3:4;
   for(const l of layouts){
     if(!l.stacks.length)continue;
-    const cols=large?3:4, px=l.denom.plaque?1.55:1.22, pz=l.denom.plaque?1.05:.96;
-    const actualCols=Math.min(cols,l.stacks.length), rows=Math.ceil(l.stacks.length/cols);
-    const width=actualCols*px,depth=rows*pz;
-    if(x!==origin.x&&x+width-origin.x>maxWidth){x=origin.x;z+=rowDepth+.28;rowDepth=0;}
+    const px=l.denom.plaque?1.62:1.24;
+    const pz=l.denom.plaque?1.16:1.12;
+    const rows=Math.ceil(l.stacks.length/cols);
     const pts=gridPoints(l.stacks.length,px,pz,cols);
-    pts.forEach((p,i)=>addStack(scene,make,l.denom,l.stacks[i],x+width/2+p.x,z+p.z));
-    x+=width+.12;rowDepth=Math.max(rowDepth,depth);
+    pts.forEach((p,i)=>addStack(scene,make,l.denom,l.stacks[i],origin.x+p.x,z+p.z));
+    z+=rows*pz+.34;
   }
 }
 
 function placeLooseZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:Layout[],origin:Point){
-  let x=origin.x,z=origin.z,rowDepth=0;
+  // One row per denomination, sorted by face value (500K → 5K).
+  // The vertical gap is larger than the chip depth so denominations cannot collide.
+  let z=origin.z;
   for(const l of layouts){
     if(!l.loose)continue;
-    const px=l.denom.plaque?1.02:.76,pz=l.denom.plaque?.58:.52;
-    const cols=Math.min(5,l.loose),rows=Math.ceil(l.loose/5),width=cols*px,depth=rows*pz+.18;
-    if(x!==origin.x&&x+width-origin.x>6.25){x=origin.x;z+=rowDepth+.28;rowDepth=0;}
-    addLoose(scene,make,l.denom,l.loose,{x:x+width/2,z});
-    x+=width+(l.denom.plaque?.32:.34);rowDepth=Math.max(rowDepth,depth);
+    const pitchZ=l.denom.plaque?.78:.72;
+    const rows=Math.ceil(l.loose/5);
+    addLoose(scene,make,l.denom,l.loose,{x:origin.x,z});
+    z+=rows*pitchZ+1.0;
   }
 }
 
