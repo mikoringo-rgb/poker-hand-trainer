@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { ArrowLeft, Clock3, RotateCcw, Trophy } from 'lucide-react';
 import { readPracticeHistory, savePracticeSession, type PracticeQuestionRecord, type PracticeSessionRecord } from '../lib/practiceHistory';
@@ -57,7 +57,6 @@ export default function PotPractice(){
  const changeDrill=(v:Drill)=>{setDrill(v);setPracticeMode('random');setRecords([]);setComplete(false);setQuestion(makeQuestion(v));setAnswer('');setFeedback(null);setStarted(null);};
  const accuracy=records.length?Math.round(records.filter(q=>q.correct).length/records.length*100):0;
  const avg=records.length?(records.reduce((s,q)=>s+q.responseMs,0)/records.length/1000).toFixed(1):'—';
- const recentPot=sessions.filter(s=>s.mode?.startsWith('pot-')).slice(0,10);
  return <main className="dealer-shell">
   <header className="dealer-header"><button className="dealer-icon-button" onClick={()=>navigate('/dealer-skills')} aria-label="返回荷官技能"><ArrowLeft size={21}/></button><div className="dealer-brand"><span className="dealer-brand-mark">P</span><div><strong>POT LIMIT</strong><small>底池加注心算訓練</small></div></div><span className="dealer-level">DEALER TRAINING</span></header>
   <div className="dealer-content">
