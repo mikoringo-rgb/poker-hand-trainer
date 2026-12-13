@@ -883,3 +883,90 @@
   .dealer-table-felt{height:250px!important;min-height:250px!important}
   .dealer-three-scene{height:250px!important;min-height:250px!important}
 }
+
+
+/* Practice history and performance analysis */
+.dealer-analysis-card,.dealer-history-panel{
+  margin-top:16px;
+  padding:18px;
+  border:1px solid #e7dcc9;
+  border-radius:18px;
+  background:#fffdf8;
+  color:#4b392b;
+  box-shadow:0 2px 8px #5a43200a;
+}
+.dealer-analysis-title,.dealer-history-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  color:#9b7c3e;
+}
+.dealer-analysis-title>div,.dealer-history-heading>div{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.dealer-analysis-title strong,.dealer-history-heading strong{font-size:17px;color:#49382b}
+.dealer-analysis-title span,.dealer-history-heading span{font-size:12px;color:#9a8b78}
+.dealer-analysis-metrics{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin:16px 0;
+}
+.dealer-analysis-metrics>div{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  padding:12px 8px;
+  border-radius:12px;
+  background:#f5f0e7;
+  text-align:center;
+}
+.dealer-analysis-metrics strong{font-size:21px;color:#59432e}
+.dealer-analysis-metrics span,.dealer-analysis-subtitle{font-size:12px;color:#94836e}
+.dealer-analysis-subtitle{font-weight:700;margin:12px 0 7px}
+.dealer-analysis-row{
+  display:grid;
+  grid-template-columns:54px 1fr 1fr 1fr;
+  gap:5px;
+  align-items:center;
+  padding:10px 0;
+  border-top:1px solid #eee5d8;
+  font-size:12px;
+}
+.dealer-analysis-row>strong{font-size:13px;color:#725a36}
+.dealer-analysis-row>span{text-align:right;color:#746654}
+.dealer-analysis-row .muted{grid-column:span 3;color:#aa9d8c}
+.dealer-analysis-note,.dealer-history-empty{
+  margin:12px 0 0;
+  color:#94836e;
+  font-size:12px;
+  line-height:1.6;
+}
+.dealer-history-heading button{
+  border:1px solid #e3d7c4;
+  border-radius:9px;
+  background:#f8f3ea;
+  padding:7px 11px;
+  color:#725a36;
+  font-size:12px;
+}
+.dealer-history-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 0;
+  border-top:1px solid #eee5d8;
+}
+.dealer-history-item>div{display:flex;flex-direction:column;gap:4px}
+.dealer-history-item>div strong{font-size:13px;color:#59432e}
+.dealer-history-item>div span{font-size:12px;color:#94836e}
+.dealer-history-item>strong{font-size:16px;color:#8d713e}
+@media(max-width:560px){
+  .dealer-analysis-card,.dealer-history-panel{padding:15px}
+  .dealer-analysis-row{grid-template-columns:45px 1fr 1fr;row-gap:5px}
+  .dealer-analysis-row span:last-child{grid-column:2 / 4}
+}
