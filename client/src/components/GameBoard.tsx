@@ -133,6 +133,32 @@ export default function GameBoard({
   const [lowEvaluations, setLowEvaluations] =
     useState<LowEvaluation[]>([]);
 
+  type BigOAttempt = {
+    timestamp: number;
+    time: number;
+    highWinnerCorrect: boolean;
+    highUsedCardsCorrect: boolean;
+    lowWinnerCorrect: boolean;
+    lowUsedCardsCorrect: boolean;
+    overallCorrect: boolean;
+  };
+
+  const [bigOHistory, setBigOHistory] = useState<BigOAttempt[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('poker-hand-trainer-big-o-history') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('poker-hand-trainer-big-o-history', JSON.stringify(bigOHistory));
+    } catch {
+      // Keep the current session usable when browser storage is unavailable.
+    }
+  }, [bigOHistory]);
+
   // ─────────────────────────────────────────────
   // Deal
   // ─────────────────────────────────────────────
@@ -618,6 +644,19 @@ export default function GameBoard({
         actualLowWinners,
       });
 
+      setBigOHistory((previous) => [
+        ...previous,
+        {
+          timestamp: Date.now(),
+          time: currentTime,
+          highWinnerCorrect,
+          highUsedCardsCorrect,
+          lowWinnerCorrect,
+          lowUsedCardsCorrect,
+          overallCorrect,
+        },
+      ].slice(-100));
+
       setShowResult(true);
       setActiveBigOMode('high');
 
@@ -908,6 +947,44 @@ export default function GameBoard({
                     s
                   </div>
                 </div>
+
+                {(() => {
+                  const metrics = [
+                    { key: 'highWinnerCorrect', label: 'HIGH Winner', correct: bigOHistory.filter((item) => item.highWinnerCorrect).length, errors: bigOHistory.filter((item) => !item.highWinnerCorrect).length },
+                    { key: 'highUsedCardsCorrect', label: 'HIGH Used Cards', correct: bigOHistory.filter((item) => item.highUsedCardsCorrect).length, errors: bigOHistory.filter((item) => !item.highUsedCardsCorrect).length },
+                    { key: 'lowWinnerCorrect', label: 'LOW Winner', correct: bigOHistory.filter((item) => item.lowWinnerCorrect).length, errors: bigOHistory.filter((item) => !item.lowWinnerCorrect).length },
+                    { key: 'lowUsedCardsCorrect', label: 'LOW Used Cards', correct: bigOHistory.filter((item) => item.lowUsedCardsCorrect).length, errors: bigOHistory.filter((item) => !item.lowUsedCardsCorrect).length },
+                  ];
+                  const weakest = [...metrics].sort((a, b) => b.errors - a.errors)[0];
+                  const total = bigOHistory.length;
+                  const accuracy = total ? Math.round(bigOHistory.filter((item) => item.overallCorrect).length / total * 100) : 0;
+                  return (
+                    <div className="mt-2 rounded-lg border border-white/15 bg-black/25 px-2 py-2">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[11px] font-semibold text-amber-200">本次錯誤分析・累積弱點</span>
+                        <span className="text-[10px] text-white/55">{total} 題紀錄 · 整題正確率 {accuracy}%</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+                        {metrics.map((metric) => (
+                          <div key={metric.key} className="flex items-center justify-between gap-2 text-[10px]">
+                            <span className="text-white/70">{metric.label}</span>
+                            <span className={metric.errors > 0 ? 'text-red-300' : 'text-green-300'}>
+                              {metric.errors} 次錯誤
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {total > 0 && weakest.errors > 0 && (
+                        <div className="mt-2 border-t border-white/10 pt-2 text-[10px] text-amber-100">
+                          優先補強：{weakest.label}（累積 {weakest.errors} 次錯誤）。下一手會提高相應情境的抽題權重。
+                        </div>
+                      )}
+                      {total === 0 && (
+                        <div className="mt-1 text-[10px] text-white/45">完成作答後，系統會累積四項能力指標。</div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
