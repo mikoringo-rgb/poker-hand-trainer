@@ -74,15 +74,15 @@ export function classifyError(
 }
 
 export function getAdaptiveTargets(sessions: PracticeSessionRecord[]): QuestionFeature[] {
-  const wrong = sessions.flatMap((session) => session.questions)
-    .filter((question) => !question.correct);
-  const counts = new Map<QuestionFeature, number>();
-  for (const question of wrong) {
+  const attempts = sessions.flatMap((session) => session.questions);
+  const scores = new Map<QuestionFeature, number>();
+  for (const question of attempts) {
     const features = question.features ?? getQuestionFeatures(question.counts ?? {});
-    for (const feature of features) counts.set(feature, (counts.get(feature) ?? 0) + 1);
+    const weight = !question.correct ? 3 : question.responseMs >= 6000 ? 1 : 0;
+    if (!weight) continue;
+    for (const feature of features) scores.set(feature, (scores.get(feature) ?? 0) + weight);
   }
-  return [...counts.entries()]
-    .filter(([, count]) => count >= 2)
+  return [...scores.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
     .map(([feature]) => feature);
