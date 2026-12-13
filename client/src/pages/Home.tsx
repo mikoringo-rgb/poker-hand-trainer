@@ -22,7 +22,7 @@ export default function Home() {
   const handleBack = () => { setGameStarted(false); setShowSetup(false); };
 
   if (showSetup && !gameStarted) {
-    return <PlayerSetup onStart={handleStart} />;
+    return <PlayerSetup onStart={handleStart} onBack={() => setShowSetup(false)} />;
   }
 
   if (gameStarted) {
