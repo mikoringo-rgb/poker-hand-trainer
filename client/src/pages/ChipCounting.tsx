@@ -121,7 +121,7 @@ export default function DealerSkills() {
     setTotalResponseMs((value) => value + responseMs);
     setFeedback(isCorrect ? 'correct' : 'incorrect');
     setQuestionStartedAt(null);
-    if (answered + 1 >= 20) {
+    if (answered + 1 >= 10) {
       setSessionComplete(true);
       const sessionStart = sessionStartedAt ?? started;
       const session: PracticeSessionRecord = {
@@ -192,7 +192,7 @@ export default function DealerSkills() {
           <div><Clock3 size={16} /><span>練習時間</span><strong>{elapsedLabel}</strong></div>
           <div><Trophy size={16} /><span>正確率</span><strong>{accuracy}%</strong></div>
           <div><span className="dealer-stat-symbol">秒</span><span>平均作答</span><strong>{averageSeconds}{averageSeconds === '—' ? '' : 's'}</strong></div>
-          <div><span className="dealer-stat-symbol">題</span><span>已作答</span><strong>{answered} / 20</strong></div>
+          <div><span className="dealer-stat-symbol">題</span><span>已作答</span><strong>{answered} / 10</strong></div>
         </section>
 
         <details className="dealer-settings">
@@ -214,12 +214,12 @@ export default function DealerSkills() {
             <label htmlFor="dealer-answer">籌碼總額</label>
             <div className="dealer-answer-row"><span className="dealer-currency">$</span><input id="dealer-answer" inputMode="numeric" type="text" placeholder="輸入總金額" value={answer} onFocus={startQuestion} onChange={(event) => { setAnswer(event.target.value.replace(/[^0-9,]/g, '')); startQuestion(); }} onKeyDown={(event) => { if (event.key === 'Enter') feedback ? nextQuestion() : submitAnswer(); }} disabled={!!feedback || sessionComplete} /><button onClick={feedback ? nextQuestion : submitAnswer} disabled={!answer.trim() || enabled.length === 0 || sessionComplete}>{feedback ? '下一題' : '確認答案'}</button></div>
             {feedback && <div className={`dealer-feedback ${feedback}`}>{feedback === 'correct' ? '回答正確' : `答案不正確，正確金額為 $${formatMoney(calculateTotal(question.counts, enabled))}`}</div>}
-            {!feedback && <p className="dealer-hint">確認金額後送出答案。每次練習共 20 題。</p>}
+            {!feedback && <p className="dealer-hint">確認金額後送出答案。每次練習共 10 題。</p>}
           </div>
         </section>
 
         {sessionComplete && <>
-          <section className="dealer-complete"><div><strong>本次練習完成</strong><span>正確 {correct} / 20 題 · 正確率 {accuracy}% · 平均 {averageSeconds} 秒</span></div><button onClick={restart}><RotateCcw size={16} />重新開始</button></section>
+          <section className="dealer-complete"><div><strong>本次練習完成</strong><span>正確 {correct} / 10 題 · 正確率 {accuracy}% · 平均 {averageSeconds} 秒</span></div><button onClick={restart}><RotateCcw size={16} />重新開始</button></section>
           <DealerSessionAnalysis records={questionRecords} />
         </>}
       </div>
@@ -329,7 +329,7 @@ function DealerSessionAnalysis({ records }: { records: PracticeQuestionRecord[] 
         <div><strong>第 {item.number} 題</strong><span>{(item.responseMs / 1000).toFixed(1)} 秒 · {item.correct ? '答對' : '答錯'}</span></div>
         <p>{formatCounts(item.counts)}</p>
       </div>)}
-      <p className="dealer-analysis-note">分析只呈現這次作答資料中的關聯，不會僅憑 20 題就斷定固定弱點。累積多輪後，才能看出較穩定的趨勢。</p>
+      <p className="dealer-analysis-note">分析會依每輪 10 題的作答結果逐步調整弱點出題；累積越多輪，調整會越貼近實際表現。</p>
     </section>
   );
 }
@@ -342,7 +342,7 @@ function PracticeHistoryPanel({ records, onClose }: { records: PracticeSessionRe
       {history.length ? history.map((session) => <div className="dealer-history-item" key={session.id}>
         <div><strong>{new Date(session.completedAt).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' })} {session.module === 'hand-strength' ? '牌力判斷' : '點碼練習'}</strong><span>{session.questionCount} 題 · {session.durationMs ? Math.round(session.durationMs / 1000) : 0} 秒</span></div>
         <strong>{session.questionCount ? Math.round(session.correctCount / session.questionCount * 100) : 0}%</strong>
-      </div>) : <p className="dealer-history-empty">完成一輪 20 題後，紀錄會顯示在這裡。</p>}
+      </div>) : <p className="dealer-history-empty">完成一輪 10 題後，紀錄會顯示在這裡。</p>}
     </section>
   );
 }
