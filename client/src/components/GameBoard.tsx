@@ -679,7 +679,7 @@ export default function GameBoard({
       );
 
     return (
-      <div className="h-[100svh] overflow-hidden bg-black text-white relative">
+      <div className="hand-strength-board hand-strength-board-bigo h-[100svh] overflow-hidden bg-black text-white relative">
         <div className="absolute inset-0 bg-gradient-to-br from-neutral-950 via-black to-neutral-950" />
 
         <div className="relative z-10 h-full flex flex-col px-2 pt-[max(6px,env(safe-area-inset-top))] pb-[max(6px,env(safe-area-inset-bottom))]">
@@ -1071,7 +1071,7 @@ export default function GameBoard({
   // ─────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-black relative">
+    <div className="hand-strength-board min-h-screen bg-black relative">
       <div className="absolute inset-0 bg-gradient-to-br from-neutral-950 via-black to-neutral-950" />
 
       <div className="relative z-10 flex items-center justify-between p-4">
