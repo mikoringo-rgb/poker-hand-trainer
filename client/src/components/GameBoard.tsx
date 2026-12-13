@@ -939,7 +939,7 @@ export default function GameBoard({
                         P{playerId}
                       </div>
 
-                      <div className="flex flex-1 justify-center gap-[clamp(5px,1.8vw,9px)]">
+                      <div className="flex flex-1 justify-center gap-[clamp(7px,2.2vw,11px)]">
                         {hand.map(
                           (
                             card,
