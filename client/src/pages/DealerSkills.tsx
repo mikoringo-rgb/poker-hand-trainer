@@ -3,7 +3,7 @@ import ChipScene from '../components/ChipScene';
 import { useLocation } from 'wouter';
 import { ChevronDown, ChevronLeft, Clock3, Menu, RotateCcw, Trophy, BarChart3 } from 'lucide-react';
 import { readPracticeHistory, savePracticeSession, type PracticeQuestionRecord, type PracticeSessionRecord } from '../lib/practiceHistory';
-import { buildAdaptiveQuestion, classifyError, getAdaptiveTargets, getQuestionFeatures, summarizeErrorPatterns } from '../lib/practiceAnalysis';
+import { buildAdaptiveQuestion, classifyError, getAdaptiveTargets, getQuestionFeatures, summarizeErrorPatterns, summarizeErrorContexts } from '../lib/practiceAnalysis';
 
 type Denomination = 500000 | 100000 | 25000 | 5000;
 type DenominationConfig = { value: Denomination; label: string; color: string; stackSize: number; kind: 'plaque' | 'chip' };
@@ -283,6 +283,10 @@ function DealerSessionAnalysis({ records }: { records: PracticeQuestionRecord[] 
         ? summarizeErrorPatterns([{ id: 'current', module: 'dealer-skills', completedAt: Date.now(), durationMs: 0, questionCount: records.length, correctCount: correct, questions: records }]).map((item) => <div className="dealer-analysis-row" key={item.type}><strong>{item.label}</strong><span>疑似 {item.count} 題</span></div>)
         : <p className="dealer-analysis-note">本次沒有可分類的錯題。</p>}
       <p className="dealer-analysis-note">分類依答案差額推測，並非實際心算步驟的直接紀錄。</p>
+      <div className="dealer-analysis-subtitle">容易出錯的籌碼配置</div>
+      {summarizeErrorContexts([{ id: 'current', module: 'dealer-skills', completedAt: Date.now(), durationMs: 0, questionCount: records.length, correctCount: correct, questions: records }]).length
+        ? summarizeErrorContexts([{ id: 'current', module: 'dealer-skills', completedAt: Date.now(), durationMs: 0, questionCount: records.length, correctCount: correct, questions: records }]).map((item) => <div className="dealer-analysis-row" key={item.feature}><strong>{item.label}</strong><span>錯題出現 {item.count} 次</span></div>)
+        : <p className="dealer-analysis-note">目前沒有足夠錯題可辨識特定配置。</p>}
       <div className="dealer-analysis-subtitle">籌碼顆數區間 × 答題表現</div>
       <p className="dealer-analysis-note">比較同一面額在不同顆數下的正確率與作答時間。每個區間至少累積 3 題，才適合初步觀察。</p>
       {bandRows.map((denom) => <div className="dealer-analysis-denom" key={denom.key}>
