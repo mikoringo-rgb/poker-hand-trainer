@@ -939,7 +939,7 @@ export default function GameBoard({
                         P{playerId}
                       </div>
 
-                      <div className="flex flex-1 justify-center gap-[clamp(3px,1vw,6px)]">
+                      <div className="flex flex-1 justify-center gap-[clamp(5px,1.8vw,9px)]">
                         {hand.map(
                           (
                             card,
@@ -950,7 +950,7 @@ export default function GameBoard({
                               card={
                                 card
                               }
-                              size="compact"
+                              size="bigO"
                               clickable={
                                 !showResult
                               }
