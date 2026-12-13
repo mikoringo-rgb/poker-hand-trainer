@@ -14,10 +14,21 @@ const DENOMS: Denom[] = [
 ];
 
 function decompose(d: Denom, count: number): Layout {
-  const unit = d.plaque || d.value !== 100000 ? 4 : 10;
-  const stacks: number[] = [];
+  // Preserve the dealer counting rules:
+  // 100K: 20-chip big stacks, then 10-chip middle stacks, then loose chips.
+  // 500K plaques: stacks of 4. 25K/5K: stacks of 20 where possible,
+  // otherwise 4-chip small stacks; only the remainder is spread loose.
   let remaining = Math.max(0, Math.floor(count));
-  while (remaining >= unit) { stacks.push(unit); remaining -= unit; }
+  const stacks: number[] = [];
+  if (d.value === 100000) {
+    while (remaining >= 20) { stacks.push(20); remaining -= 20; }
+    if (remaining >= 10) { stacks.push(10); remaining -= 10; }
+  } else if (d.value === 25000 || d.value === 5000) {
+    while (remaining >= 20) { stacks.push(20); remaining -= 20; }
+    while (remaining >= 4) { stacks.push(4); remaining -= 4; }
+  } else {
+    while (remaining >= 4) { stacks.push(4); remaining -= 4; }
+  }
   if (stacks.reduce((a, b) => a + b, remaining) !== Math.floor(count)) {
     throw new Error(`Chip count decomposition failed: ${d.label}`);
   }
@@ -27,8 +38,15 @@ function decompose(d: Denom, count: number): Layout {
 export function verifyChipLayouts(): true {
   for (const d of DENOMS) for (let n = 0; n <= 80; n++) {
     const l = decompose(d, n);
-    const expected = d.plaque || d.value !== 100000 ? 4 : 10;
-    if (l.stacks.some(s => s !== expected) || l.stacks.reduce((a,b)=>a+b, l.loose) !== n) {
+    const valid = l.stacks.every(size =>
+      d.value === 100000 ? size === 20 || size === 10 :
+      d.value === 25000 || d.value === 5000 ? size === 20 || size === 4 :
+      size === 4
+    );
+    if (!valid || l.stacks.reduce((a,b)=>a+b, l.loose) !== n ||
+        (d.value === 100000 && l.loose >= 10) ||
+        ((d.value === 25000 || d.value === 5000) && l.loose >= 4) ||
+        (d.plaque && l.loose >= 4)) {
       throw new Error(`Invalid chip model count: ${d.label} / ${n}`);
     }
   }
@@ -157,73 +175,95 @@ function createModelFactory() {
 }
 
 type Point={x:number;z:number};
-function gridPoints(count:number,pitchX:number,pitchZ:number,maxCols=5):Point[]{
-  const out:Point[]=[];
-  for(let i=0;i<count;i++){
-    const row=Math.floor(i/maxCols),col=i%maxCols;
-    const inRow=Math.min(maxCols,count-row*maxCols);
-    out.push({x:(col-(inRow-1)/2)*pitchX,z:row*pitchZ});
+
+function stackPitch(d:Denom){return d.plaque?1.72:1.28;}
+function loosePitch(d:Denom){return d.plaque?1.02:.76;}
+function objectDepth(d:Denom){return d.plaque?.94:1.06;}
+
+function centeredRow(count:number,pitch:number,z:number):Point[]{
+  const width=(count-1)*pitch;
+  return Array.from({length:count},(_,i)=>({x:-width/2+i*pitch,z}));
+}
+
+function placeStackRows(
+  scene:THREE.Scene,
+  make:(d:Denom)=>THREE.Group,
+  entries:Array<{denom:Denom;size:number}>,
+  originZ:number,
+  maxRowWidth:number
+):number{
+  let z=originZ;
+  // Sort by denomination, highest first; each stack is a discrete object.
+  const ordered=[...entries].sort((a,b)=>b.denom.value-a.denom.value);
+  let row:Array<{denom:Denom;size:number}>=[];
+  let rowWidth=0;
+  const flush=()=>{
+    if(!row.length)return;
+    const points=centeredRow(row.length,Math.max(...row.map(e=>stackPitch(e.denom))),z);
+    row.forEach((entry,i)=>addStack(scene,make,entry.denom,entry.size,points[i].x,z));
+    const depth=Math.max(...row.map(e=>objectDepth(e.denom)));
+    z+=depth+.32;
+    row=[];rowWidth=0;
+  };
+  for(const entry of ordered){
+    const pitch=stackPitch(entry.denom);
+    if(row.length && rowWidth+pitch>maxRowWidth)flush();
+    row.push(entry);rowWidth+=pitch;
   }
-  return out;
+  flush();
+  return z;
 }
 
-function addStack(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,size:number,x:number,z:number){
-  const stack=new THREE.Group();
-  const thickness=d.plaque?.18:.17;
-  for(let i=0;i<size;i++){
-    const item=make(d);
-    item.position.y=thickness/2+i*(thickness+.012);
-    stack.add(item);
-  }
-  stack.position.set(x,0,z); scene.add(stack);
-}
-
-function addLoose(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,d:Denom,count:number,origin:Point){
-  // Use the full table width: same-denomination pieces form compact, countable rows.
-  // Rows overlap only within their own denomination; other denominations get a clear lane.
-  const pitchX=d.plaque ? .94 : .72;
-  const pitchZ=d.plaque ? .82 : .76;
-  const cols=Math.min(5,count);
-  gridPoints(count,pitchX,pitchZ,cols).forEach((p,i)=>{
-    const chip=make(d);
-    chip.position.set(origin.x+p.x,.012,origin.z+p.z);
-    // Keep every piece parallel: the half-overlap remains readable and countable.
-    chip.rotation.y=0;
-    scene.add(chip);
-  });
-}
-
-function placeStackZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:Layout[],origin:Point,large:boolean):number{
-  // Each denomination receives its own compact lane. No lane is allowed to
-  // overlap another, even when a question generates several rows of stacks.
-  let z=origin.z;
-  // More columns distribute stacks laterally instead of building a narrow vertical column.
-  const cols=large?4:5;
-  for(const l of layouts){
-    if(!l.stacks.length)continue;
-    const px=l.denom.plaque?1.62:1.24;
-    const pz=l.denom.plaque?1.16:1.12;
-    const rows=Math.ceil(l.stacks.length/cols);
-    const pts=gridPoints(l.stacks.length,px,pz,cols);
-    pts.forEach((p,i)=>addStack(scene,make,l.denom,l.stacks[i],origin.x+p.x,z+p.z));
-    z+=rows*pz+.34;
+function placeLooseRows(
+  scene:THREE.Scene,
+  make:(d:Denom)=>THREE.Group,
+  layouts:Layout[],
+  originZ:number,
+  maxRowWidth:number
+):number{
+  let z=originZ;
+  // Keep the original hard rule: no more than five loose pieces in one row.
+  // Each denomination has its own lane and visible gap before the next denomination.
+  for(const layout of [...layouts].sort((a,b)=>b.denom.value-a.denom.value)){
+    if(!layout.loose)continue;
+    const d=layout.denom;
+    const pitch=loosePitch(d);
+    const rowCapacity=Math.min(5,Math.max(1,Math.floor((maxRowWidth+pitch*.25)/pitch)));
+    let remaining=layout.loose;
+    while(remaining>0){
+      const inRow=Math.min(rowCapacity,remaining);
+      const points=centeredRow(inRow,pitch,z);
+      points.forEach(p=>{
+        const piece=make(d);
+        piece.position.set(p.x,.012,p.z);
+        piece.rotation.y=0;
+        scene.add(piece);
+      });
+      remaining-=inRow;
+      z+=objectDepth(d)*.78+.12;
+    }
+    // Deliberate separation between different denominations' loose groups.
+    z+=.62;
   }
   return z;
 }
 
-function placeLooseZone(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:Layout[],origin:Point){
-  // Each denomination gets a wide horizontal lane, sorted 500K → 100K → 25K → 5K.
-  // The lanes remain separate; only pieces of the same denomination may overlap.
-  let z=origin.z;
+function arrangeChipField(scene:THREE.Scene,make:(d:Denom)=>THREE.Group,layouts:Layout[],aspect:number){
+  const maxRowWidth=Math.max(4.8,Math.min(8.8,7.2*Math.max(.78,Math.min(1.25,aspect))));
+  const big:Array<{denom:Denom;size:number}>=[];
+  const middle:Array<{denom:Denom;size:number}>=[];
   for(const l of layouts){
-    if(!l.loose)continue;
-    const pitchZ=l.denom.plaque?.82:.76;
-    const rows=Math.ceil(l.loose/5);
-    addLoose(scene,make,l.denom,l.loose,{x:origin.x,z});
-    z+=rows*pitchZ+.78;
+    for(const size of l.stacks){
+      (size===20?big:middle).push({denom:l.denom,size});
+    }
   }
+  // Three independent zones. Their contents never overlap; the camera frames
+  // the final combined bounds, so the available left/right space is used.
+  let z=-1.6;
+  if(big.length)z=placeStackRows(scene,make,big,z,maxRowWidth)+.18;
+  if(middle.length)z=placeStackRows(scene,make,middle,z,maxRowWidth)+.28;
+  if(layouts.some(l=>l.loose>0))placeLooseRows(scene,make,layouts,z,maxRowWidth);
 }
-
 export default function ChipScene({counts,enabled}:Props){
   const host=useRef<HTMLDivElement>(null);
   useEffect(()=>{
@@ -251,18 +291,10 @@ export default function ChipScene({counts,enabled}:Props){
     ground.rotation.x=-Math.PI/2;ground.position.y=-.02;ground.receiveShadow=true;scene.add(ground);
     const factory=createModelFactory();
 
-    // Preserve the agreed spatial grouping: tall large-denomination stacks,
-    // medium stacks, then loose chips; denomination order remains 500K→100K→25K→5K.
-    const large=layouts.filter(l=>l.denom.value===100000);
-    const medium=layouts.filter(l=>l.denom.value!==100000);
-    const hasLarge=large.some(l=>l.stacks.length),hasMedium=medium.some(l=>l.stacks.length);
-    const hasLoose=layouts.some(l=>l.loose>0);
-    const largeEnd=hasLarge?placeStackZone(scene,factory.make,large,{x:-2.35,z:-1.0},true):-1.0;
-    const mediumEnd=hasMedium?placeStackZone(scene,factory.make,medium,{x:hasLarge ? 1.15 : -2.35,z:-1.0},false):-1.0;
-    const stackEnd=Math.max(largeEnd,mediumEnd);
-    if(hasLoose)placeLooseZone(scene,factory.make,layouts,{x:-3.0,z:stackEnd+.65});
-
+    // New deterministic packing engine: stack classes occupy separate bands,
+    // loose rows remain capped at five, and denomination lanes never collide.
     const camera=new THREE.OrthographicCamera(-4,4,2.5,-2.5,.1,100);
+    arrangeChipField(scene,factory.make,layouts,root.clientWidth/Math.max(1,root.clientHeight));
     const resize=()=>{
       const w=Math.max(280,root.clientWidth),h=Math.max(240,root.clientHeight);
       renderer.setSize(w,h,false);
