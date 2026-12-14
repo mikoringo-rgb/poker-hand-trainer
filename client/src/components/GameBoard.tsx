@@ -361,6 +361,9 @@ export default function GameBoard({
 
   const updateStandardSelection = (playerId: number, card: Card) => {
     if (showResult) return;
+    // Selecting a player's hole card also makes that player the active
+    // Hold'em target for subsequent shared-board selections.
+    setActiveStandardPlayerId(playerId);
     const maxCards = gameMode === 'omaha' ? 2 : 5;
     setStandardSelectedCards((previous) => {
       const current = previous[playerId] || [];
