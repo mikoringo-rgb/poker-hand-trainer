@@ -1157,18 +1157,14 @@ export default function GameBoard({
                 </div>
 
                 <div className="flex flex-1 justify-center gap-[clamp(9px,2.2vw,14px)]">
-                  {communityCards.map(
-                    (
-                      card,
-                      index,
-                    ) => (
+                  {communityCards.map((card, index) => (
+                    <div key={`board-hit-${index}`} className="relative z-10 shrink-0 p-0.5">
                       <PlayingCard
-                        key={`board-${index}`}
                         card={card}
                         size="board"
                       />
-                    ),
-                  )}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
