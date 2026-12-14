@@ -1335,17 +1335,18 @@ export default function GameBoard({
               <div className="w-10 shrink-0 text-center text-[9px] font-semibold tracking-wide text-white/65">
                 BOARD
               </div>
-              <div className="flex flex-1 justify-center gap-[clamp(3px,1vw,6px)]">
+              <div className="flex flex-1 justify-center gap-[clamp(9px,2.2vw,14px)]">
                 {communityCards.map((card, cardIndex) => (
-                  <PlayingCard
-                    key={`shared-board-${cardIndex}`}
-                    card={card}
-                    size="board"
-                    clickable={!showResult && gameMode === 'holdem'}
-                    onClick={() => updateStandardBoardSelection(card)}
-                    selectedHigh={!showResult && gameMode === 'holdem' && standardSelectedBoardCards.some((item) => sameCard(item, card))}
-                    className={showResult ? getStandardCardClass(standardResult?.actualWinners[0] || 1, card) : ''}
-                  />
+                  <div key={`shared-board-hit-${cardIndex}`} className="relative z-10 shrink-0 p-0.5">
+                    <PlayingCard
+                      card={card}
+                      size="board"
+                      clickable={!showResult && gameMode === 'holdem'}
+                      onClick={() => updateStandardBoardSelection(card)}
+                      selectedHigh={!showResult && gameMode === 'holdem' && standardSelectedBoardCards.some((item) => sameCard(item, card))}
+                      className={showResult ? getStandardCardClass(standardResult?.actualWinners[0] || 1, card) : ''}
+                    />
+                  </div>
                 ))}
               </div>
             </div>
