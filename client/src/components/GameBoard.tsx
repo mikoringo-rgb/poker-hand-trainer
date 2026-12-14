@@ -8,11 +8,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 
-import PlayerHand from './PlayerHand';
-import CommunityCards from './CommunityCards';
 import PlayingCard from './PlayingCard';
 import Timer from './Timer';
-import FeedbackBanner from './FeedbackBanner';
 
 import {
   createDeck,
@@ -92,9 +89,21 @@ export default function GameBoard({
   const [communityCards, setCommunityCards] =
     useState<Card[]>([]);
 
-  // Hold'em / Omaha
-  const [selectedWinners, setSelectedWinners] =
-    useState<number[]>([]);
+  // Omaha / Hold'em card selections
+  const [standardSelectedCards, setStandardSelectedCards] =
+    useState<CardSelections>({});
+
+  const [standardSelectedBoardCards, setStandardSelectedBoardCards] =
+    useState<Card[]>([]);
+
+  const [activeStandardPlayerId, setActiveStandardPlayerId] =
+    useState(1);
+
+  const [standardResult, setStandardResult] = useState<{
+    winnerCorrect: boolean;
+    usedCardsCorrect: boolean;
+    actualWinners: number[];
+  } | null>(null);
 
   // Big O
   const [activeBigOMode, setActiveBigOMode] =
@@ -115,11 +124,6 @@ export default function GameBoard({
   const [bigOResult, setBigOResult] =
     useState<BigOResult | null>(null);
 
-  const [feedback, setFeedback] = useState<{
-    isCorrect: boolean;
-    message: string;
-    time?: number;
-  } | null>(null);
 
   const [timerRunning, setTimerRunning] =
     useState(false);
@@ -133,16 +137,64 @@ export default function GameBoard({
   const [lowEvaluations, setLowEvaluations] =
     useState<LowEvaluation[]>([]);
 
+  type BigOAttempt = {
+    timestamp: number;
+    time: number;
+    highWinnerCorrect: boolean;
+    highUsedCardsCorrect: boolean;
+    lowWinnerCorrect: boolean;
+    lowUsedCardsCorrect: boolean;
+    overallCorrect: boolean;
+  };
+
+  const [bigOHistory, setBigOHistory] = useState<BigOAttempt[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('poker-hand-trainer-big-o-history') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('poker-hand-trainer-big-o-history', JSON.stringify(bigOHistory));
+    } catch {
+      // Keep the current session usable when browser storage is unavailable.
+    }
+  }, [bigOHistory]);
+
+  type StandardAttempt = {
+    timestamp: number;
+    mode: 'holdem' | 'omaha';
+    time: number;
+    winnerCorrect: boolean;
+    usedCardsCorrect: boolean;
+    winningHandRank: number;
+    winningHandName: string;
+    isChop: boolean;
+  };
+
+  const [standardHistory, setStandardHistory] = useState<StandardAttempt[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('poker-hand-trainer-standard-history') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('poker-hand-trainer-standard-history', JSON.stringify(standardHistory));
+    } catch {
+      // Keep the current session usable when browser storage is unavailable.
+    }
+  }, [standardHistory]);
+
   // ─────────────────────────────────────────────
   // Deal
   // ─────────────────────────────────────────────
 
   const dealCards = () => {
-    const deck = createDeck();
-
-    const hands: Card[][] = [];
-    let cardIndex = 0;
-
     const cardsPerPlayer =
       gameMode === 'big-o'
         ? 5
@@ -150,33 +202,94 @@ export default function GameBoard({
           ? 4
           : 2;
 
-    for (
-      let playerIndex = 0;
-      playerIndex < playerCount;
-      playerIndex++
-    ) {
-      const hand: Card[] = [];
+    const weakCounts = {
+      highWinner: bigOHistory.filter((item) => !item.highWinnerCorrect).length,
+      highUsed: bigOHistory.filter((item) => !item.highUsedCardsCorrect).length,
+      lowWinner: bigOHistory.filter((item) => !item.lowWinnerCorrect).length,
+      lowUsed: bigOHistory.filter((item) => !item.lowUsedCardsCorrect).length,
+    };
+    const modeHistory = standardHistory.filter((item) => item.mode === gameMode);
+    const candidateCount = gameMode === 'big-o'
+      ? (bigOHistory.length >= 3 ? 12 : 1)
+      : (modeHistory.length >= 3 ? 16 : 1);
 
-      for (
-        let i = 0;
-        i < cardsPerPlayer;
-        i++
-      ) {
-        hand.push(deck[cardIndex++]);
+    let hands: Card[][] = [];
+    let board: Card[] = [];
+    let bestScore = -1;
+
+    for (let candidate = 0; candidate < candidateCount; candidate++) {
+      const deck = createDeck();
+      const candidateHands: Card[][] = [];
+      let cardIndex = 0;
+
+      for (let playerIndex = 0; playerIndex < playerCount; playerIndex++) {
+        const hand: Card[] = [];
+        for (let i = 0; i < cardsPerPlayer; i++) {
+          hand.push(deck[cardIndex++]);
+        }
+        candidateHands.push(hand);
       }
 
-      hands.push(hand);
-    }
+      const candidateBoard = deck.slice(cardIndex, cardIndex + 5);
+      let score = 0;
 
-    const board = deck.slice(
-      cardIndex,
-      cardIndex + 5,
-    );
+      if (gameMode === 'big-o' && bigOHistory.length >= 3) {
+        const high = candidateHands.map((hand, index) => {
+          const result = evaluateOmahaHand(hand, candidateBoard);
+          return { playerId: index + 1, ...result };
+        });
+        const low = candidateHands.map((hand, index) => ({
+          playerId: index + 1,
+          ...evaluateLowHand(hand, candidateBoard),
+        }));
+        const highWinners = determineWinners(high);
+        const lowWinners = determineLowWinners(low);
+        const hasHighChop = highWinners.length > 1;
+        const hasLowChop = lowWinners.length > 1;
+        const hasAlternativeHigh = highWinners.some((id) =>
+          (high.find((item) => item.playerId === id)?.allBestHoleCardCombos?.length || 0) > 1
+        );
+        const hasAlternativeLow = lowWinners.some((id) =>
+          (low.find((item) => item.playerId === id)?.allBestHoleCardCombos?.length || 0) > 1
+        );
+
+        if (lowWinners.length > 0) score += weakCounts.lowWinner * 2;
+        if (hasLowChop || hasHighChop) score += weakCounts.highWinner * 2;
+        if (hasAlternativeHigh) score += weakCounts.highUsed;
+        if (hasAlternativeLow) score += weakCounts.lowUsed;
+      }
+
+      if (gameMode !== 'big-o' && modeHistory.length >= 3) {
+        const candidateEvaluations = candidateHands.map((hand, index) => {
+          const result = gameMode === 'omaha'
+            ? evaluateOmahaHand(hand, candidateBoard)
+            : evaluateHand(hand, candidateBoard);
+          return { playerId: index + 1, ...result };
+        });
+        const candidateWinners = determineWinners(candidateEvaluations);
+        const winningRank = candidateEvaluations.find((item) => item.playerId === candidateWinners[0])?.rank ?? 1;
+        const isChop = candidateWinners.length > 1;
+        score += modeHistory.filter((item) => !item.winnerCorrect && item.winningHandRank === winningRank).length * 3;
+        score += modeHistory.filter((item) => !item.winnerCorrect && item.isChop === isChop).length;
+        score += modeHistory.filter((item) => !item.usedCardsCorrect).length * (gameMode === 'omaha'
+          ? candidateEvaluations.filter((item) => (item.allBestHoleCardCombos?.length || 0) > 1).length
+          : candidateEvaluations.filter((item) => item.rank >= 4).length);
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        hands = candidateHands;
+        board = candidateBoard;
+      }
+    }
 
     setPlayerHands(hands);
     setCommunityCards(board);
 
-    setSelectedWinners([]);
+    setStandardSelectedCards({});
+    setStandardSelectedBoardCards([]);
+    setStandardResult(null);
+    setActiveStandardPlayerId(1);
 
     setSelectedHighCards({});
     setSelectedLowCards({});
@@ -186,7 +299,6 @@ export default function GameBoard({
     setValidationMessage('');
     setShowResult(false);
     setBigOResult(null);
-    setFeedback(null);
 
     setCurrentTime(0);
     setTimerRunning(true);
@@ -248,33 +360,66 @@ export default function GameBoard({
   }, [playerCount, gameMode]);
 
   // ─────────────────────────────────────────────
-  // Hold'em / Omaha
+  // Omaha / Hold'em card selection
   // ─────────────────────────────────────────────
 
-  const handleSelectWinner = (
-    playerId: number,
-  ) => {
-    if (
-      showResult ||
-      gameMode === 'big-o'
-    ) {
-      return;
-    }
-
-    setSelectedWinners((previous) => {
-      if (
-        previous.includes(playerId)
-      ) {
-        return previous.filter(
-          (id) => id !== playerId,
-        );
+  const updateStandardSelection = (playerId: number, card: Card) => {
+    if (showResult) return;
+    // Selecting a player's hole card also makes that player the active
+    // Hold'em target for subsequent shared-board selections.
+    setActiveStandardPlayerId(playerId);
+    // Hole cards are selected per player; the shared board is selected once.
+    const maxCards = 2;
+    setStandardSelectedCards((previous) => {
+      const current = previous[playerId] || [];
+      const alreadySelected = includesCard(current, card);
+      if (alreadySelected) {
+        return { ...previous, [playerId]: current.filter((item) => !sameCard(item, card)) };
       }
-
-      return [
-        ...previous,
-        playerId,
-      ];
+      if (current.length >= maxCards) return previous;
+      return { ...previous, [playerId]: [...current, card] };
     });
+    setValidationMessage('');
+  };
+
+  const updateStandardBoardSelection = (card: Card) => {
+    if (showResult || gameMode !== 'holdem') return;
+    setStandardSelectedBoardCards((previous) => {
+      if (includesCard(previous, card)) return previous.filter((item) => !sameCard(item, card));
+      if (previous.length >= 5) return previous;
+      return [...previous, card];
+    });
+    setValidationMessage('');
+  };
+
+  const getStandardSelectedCards = (playerId: number): Card[] =>
+    gameMode === 'holdem'
+      ? [...(standardSelectedCards[playerId] || []), ...standardSelectedBoardCards]
+      : standardSelectedCards[playerId] || [];
+
+  const selectedWinnerIdsFromCards = (selections: CardSelections, requiredCards: number): number[] =>
+    Object.entries(selections)
+      .filter(([, cards]) => cards.length === requiredCards)
+      .map(([playerId]) => Number(playerId))
+      .sort((a, b) => a - b);
+
+  const getStandardCorrectCards = (playerId: number): Card[] => {
+    const evaluation = evaluations.find((item) => item.playerId === playerId);
+    if (!evaluation) return [];
+    if (gameMode === 'omaha') return evaluation.allBestHoleCardCombos?.[0] || [];
+    return evaluation.usedCards || [];
+  };
+
+  const getStandardCardClass = (playerId: number, card: Card): string => {
+    if (!showResult) return '';
+    if (!standardResult?.actualWinners.includes(playerId)) return '';
+    const selected = getStandardSelectedCards(playerId);
+    const correct = getStandardCorrectCards(playerId);
+    const selectedThis = includesCard(selected, card);
+    const correctThis = includesCard(correct, card);
+    if (correctThis) return '!ring-4 !ring-green-500 !border-green-500 !bg-green-50';
+    if (selectedThis && !correctThis) return '!ring-4 !ring-red-500 !border-red-500 !bg-red-50';
+    return '';
   };
 
   // ─────────────────────────────────────────────
@@ -520,138 +665,100 @@ export default function GameBoard({
 
   const handleSubmit = () => {
     if (gameMode === 'big-o') {
-      const userHighWinners =
-        selectedWinnerIds(
-          selectedHighCards,
-        );
+      const userHighWinners = selectedWinnerIds(selectedHighCards);
+      const userLowWinners = selectedWinnerIds(selectedLowCards);
 
-      const userLowWinners =
-        selectedWinnerIds(
-          selectedLowCards,
-        );
-
-      if (
-        hasIncompleteSelection(
-          selectedHighCards,
-        ) ||
-        hasIncompleteSelection(
-          selectedLowCards,
-        )
-      ) {
-        setValidationMessage(
-          '每位選中的玩家必須選滿 2 張 Hole Cards。',
-        );
+      if (hasIncompleteSelection(selectedHighCards) || hasIncompleteSelection(selectedLowCards)) {
+        setValidationMessage('每位選中的玩家必須選滿 2 張 Hole Cards。');
         return;
       }
-
-      if (
-        userHighWinners.length ===
-        0
-      ) {
-        setValidationMessage(
-          'HIGH 至少要選一位玩家的 2 張 Hole Cards。',
-        );
+      if (userHighWinners.length === 0) {
+        setValidationMessage('HIGH 至少要選一位玩家的 2 張 Hole Cards。');
         return;
       }
 
       setTimerRunning(false);
-
-      const actualHighWinners =
-        determineWinners(
-          evaluations,
-        );
-
-      const actualLowWinners =
-        determineLowWinners(
-          lowEvaluations,
-        );
-
-      const highWinnerCorrect =
-        sameNumberSet(
-          userHighWinners,
-          actualHighWinners,
-        );
-
-      const lowWinnerCorrect =
-        sameNumberSet(
-          userLowWinners,
-          actualLowWinners,
-        );
-
-      const highUsedCardsCorrect =
-        highWinnerCorrect &&
-        validateUsedCards(
-          actualHighWinners,
-          selectedHighCards,
-          evaluations,
-        );
-
-      const lowUsedCardsCorrect =
-        actualLowWinners.length ===
-        0
-          ? lowWinnerCorrect &&
-            userLowWinners.length ===
-              0
-          : lowWinnerCorrect &&
-            validateUsedCards(
-              actualLowWinners,
-              selectedLowCards,
-              lowEvaluations,
-            );
-
-      const overallCorrect =
-        highWinnerCorrect &&
-        highUsedCardsCorrect &&
-        lowWinnerCorrect &&
-        lowUsedCardsCorrect;
+      const actualHighWinners = determineWinners(evaluations);
+      const actualLowWinners = determineLowWinners(lowEvaluations);
+      const highWinnerCorrect = sameNumberSet(userHighWinners, actualHighWinners);
+      const lowWinnerCorrect = sameNumberSet(userLowWinners, actualLowWinners);
+      const highUsedCardsCorrect = highWinnerCorrect && validateUsedCards(actualHighWinners, selectedHighCards, evaluations);
+      const lowUsedCardsCorrect = actualLowWinners.length === 0
+        ? lowWinnerCorrect && userLowWinners.length === 0
+        : lowWinnerCorrect && validateUsedCards(actualLowWinners, selectedLowCards, lowEvaluations);
+      const overallCorrect = highWinnerCorrect && highUsedCardsCorrect && lowWinnerCorrect && lowUsedCardsCorrect;
 
       setBigOResult({
-        overallCorrect,
-
-        highWinnerCorrect,
-        highUsedCardsCorrect,
-
-        lowWinnerCorrect,
-        lowUsedCardsCorrect,
-
-        actualHighWinners,
-        actualLowWinners,
+        overallCorrect, highWinnerCorrect, highUsedCardsCorrect,
+        lowWinnerCorrect, lowUsedCardsCorrect, actualHighWinners, actualLowWinners,
       });
-
+      setBigOHistory((previous) => [...previous, {
+        timestamp: Date.now(), time: currentTime,
+        highWinnerCorrect, highUsedCardsCorrect, lowWinnerCorrect, lowUsedCardsCorrect, overallCorrect,
+      }].slice(-100));
       setShowResult(true);
       setActiveBigOMode('high');
-
-      return;
-    }
-
-    // Hold'em / Omaha
-    if (
-      selectedWinners.length === 0
-    ) {
       return;
     }
 
     setTimerRunning(false);
+    const actualWinners = determineWinners(evaluations);
+    let winnerCorrect = false;
+    let usedCardsCorrect = false;
+
+    if (gameMode === 'omaha') {
+      const selectedWinnerIds = selectedWinnerIdsFromCards(standardSelectedCards, 2);
+      if (selectedWinnerIds.length === 0) {
+        setValidationMessage('至少選出一位玩家的 2 張 Hole Cards。');
+        setTimerRunning(true);
+        return;
+      }
+      const hasIncompletePair = Object.values(standardSelectedCards).some((cards) => cards.length === 1);
+      if (hasIncompletePair) {
+        setValidationMessage('每位已選取的玩家必須選滿 2 張 Hole Cards。');
+        setTimerRunning(true);
+        return;
+      }
+      winnerCorrect = sameNumberSet(selectedWinnerIds, actualWinners);
+      usedCardsCorrect = winnerCorrect && actualWinners.every((playerId) => isValidBestHoleSelection(
+        standardSelectedCards[playerId] || [],
+        evaluations.find((item) => item.playerId === playerId)?.allBestHoleCardCombos,
+      ));
+    } else {
+      const combinedSelections: CardSelections = Object.fromEntries(
+        playerHands.map((_, index) => {
+          const playerId = index + 1;
+          return [playerId, getStandardSelectedCards(playerId)];
+        }),
+      );
+      const selectedWinnerIds = selectedWinnerIdsFromCards(combinedSelections, 5);
+      const hasIncompleteSelection = Object.entries(standardSelectedCards).some(
+        ([playerId, cards]) => cards.length > 0 && (combinedSelections[Number(playerId)] || []).length !== 5,
+      );
+      if (selectedWinnerIds.length === 0 || hasIncompleteSelection || standardSelectedBoardCards.length === 0) {
+        setValidationMessage('請選出贏家手牌，並將共用公牌選取一次，讓每位贏家合計選滿 5 張。');
+        setTimerRunning(true);
+        return;
+      }
+      winnerCorrect = sameNumberSet(selectedWinnerIds, actualWinners);
+      usedCardsCorrect = winnerCorrect && actualWinners.every((playerId) => {
+        const selected = combinedSelections[playerId] || [];
+        const best = evaluations.find((item) => item.playerId === playerId)?.usedCards || [];
+        return selected.length === 5 && best.length === 5 && selected.every((card) => includesCard(best, card));
+      });
+    }
+
+    const result = { winnerCorrect, usedCardsCorrect, actualWinners };
+    setStandardResult(result);
+    const winningEvaluation = evaluations.find((item) => item.playerId === actualWinners[0]);
+    setStandardHistory((previous) => [...previous, {
+      timestamp: Date.now(), mode: gameMode, time: currentTime,
+      winnerCorrect, usedCardsCorrect,
+      winningHandRank: winningEvaluation?.rank ?? 1,
+      winningHandName: winningEvaluation?.name ?? 'Unknown',
+      isChop: actualWinners.length > 1,
+    }].slice(-100));
     setShowResult(true);
-
-    const actualWinners =
-      determineWinners(
-        evaluations,
-      );
-
-    const isCorrect =
-      sameNumberSet(
-        selectedWinners,
-        actualWinners,
-      );
-
-    setFeedback({
-      isCorrect,
-      message: isCorrect
-        ? '答對了！'
-        : '答錯了，再試一次',
-      time: currentTime,
-    });
   };
 
   const winners =
@@ -679,7 +786,7 @@ export default function GameBoard({
       );
 
     return (
-      <div className="h-[100svh] overflow-hidden bg-black text-white relative">
+      <div className="hand-strength-board hand-strength-board-bigo h-[100svh] overflow-hidden bg-black text-white relative">
         <div className="absolute inset-0 bg-gradient-to-br from-neutral-950 via-black to-neutral-950" />
 
         <div className="relative z-10 h-full flex flex-col px-2 pt-[max(6px,env(safe-area-inset-top))] pb-[max(6px,env(safe-area-inset-bottom))]">
@@ -908,13 +1015,51 @@ export default function GameBoard({
                     s
                   </div>
                 </div>
+
+                {(() => {
+                  const metrics = [
+                    { key: 'highWinnerCorrect', label: 'HIGH Winner', correct: bigOHistory.filter((item) => item.highWinnerCorrect).length, errors: bigOHistory.filter((item) => !item.highWinnerCorrect).length },
+                    { key: 'highUsedCardsCorrect', label: 'HIGH Used Cards', correct: bigOHistory.filter((item) => item.highUsedCardsCorrect).length, errors: bigOHistory.filter((item) => !item.highUsedCardsCorrect).length },
+                    { key: 'lowWinnerCorrect', label: 'LOW Winner', correct: bigOHistory.filter((item) => item.lowWinnerCorrect).length, errors: bigOHistory.filter((item) => !item.lowWinnerCorrect).length },
+                    { key: 'lowUsedCardsCorrect', label: 'LOW Used Cards', correct: bigOHistory.filter((item) => item.lowUsedCardsCorrect).length, errors: bigOHistory.filter((item) => !item.lowUsedCardsCorrect).length },
+                  ];
+                  const weakest = [...metrics].sort((a, b) => b.errors - a.errors)[0];
+                  const total = bigOHistory.length;
+                  const accuracy = total ? Math.round(bigOHistory.filter((item) => item.overallCorrect).length / total * 100) : 0;
+                  return (
+                    <div className="mt-2 rounded-lg border border-white/15 bg-black/25 px-2 py-2">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[11px] font-semibold text-amber-200">本次錯誤分析・累積弱點</span>
+                        <span className="text-[10px] text-white/55">{total} 題紀錄 · 整題正確率 {accuracy}%</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+                        {metrics.map((metric) => (
+                          <div key={metric.key} className="flex items-center justify-between gap-2 text-[10px]">
+                            <span className="text-white/70">{metric.label}</span>
+                            <span className={metric.errors > 0 ? 'text-red-300' : 'text-green-300'}>
+                              {metric.errors} 次錯誤
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {total > 0 && weakest.errors > 0 && (
+                        <div className="mt-2 border-t border-white/10 pt-2 text-[10px] text-amber-100">
+                          優先補強：{weakest.label}（累積 {weakest.errors} 次錯誤）。系統已依這項弱點提高相關情境的抽題權重。
+                        </div>
+                      )}
+                      {total === 0 && (
+                        <div className="mt-1 text-[10px] text-white/45">完成作答後，系統會累積四項能力指標。</div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
           {/* HANDS */}
           <div className="flex-1 min-h-0 flex flex-col justify-center">
 
-            <div className="flex flex-col gap-[clamp(12px,2svh,20px)]">
+            <div className="flex flex-col gap-[clamp(22px,3.2svh,30px)]">
               {playerHands.map(
                 (hand, index) => {
                   const playerId =
@@ -939,7 +1084,7 @@ export default function GameBoard({
                         P{playerId}
                       </div>
 
-                      <div className="flex flex-1 justify-center gap-[clamp(3px,1vw,6px)]">
+                      <div className="flex flex-1 justify-center gap-[clamp(10px,2.6vw,14px)]">
                         {hand.map(
                           (
                             card,
@@ -950,7 +1095,7 @@ export default function GameBoard({
                               card={
                                 card
                               }
-                              size="compact"
+                              size="bigOHand"
                               clickable={
                                 !showResult
                               }
@@ -1011,19 +1156,15 @@ export default function GameBoard({
                   BOARD
                 </div>
 
-                <div className="flex flex-1 justify-center gap-[clamp(3px,1vw,6px)]">
-                  {communityCards.map(
-                    (
-                      card,
-                      index,
-                    ) => (
+                <div className="flex flex-1 justify-center gap-[clamp(9px,2.2vw,14px)]">
+                  {communityCards.map((card, index) => (
+                    <div key={`board-hit-${index}`} className="relative z-10 shrink-0 p-0.5">
                       <PlayingCard
-                        key={`board-${index}`}
                         card={card}
                         size="board"
                       />
-                    ),
-                  )}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -1067,295 +1208,182 @@ export default function GameBoard({
   }
 
   // ─────────────────────────────────────────────
-  // EXISTING HOLD'EM / OMAHA
+  // HOLD'EM / OMAHA — Big O visual and submit layout
+  // ─────────────────────────────────────────  // ─────────────────────────────────────────────
+  // HOLD'EM / OMAHA — Big O visual and submit layout
   // ─────────────────────────────────────────────
 
+  const standardAttempts = standardHistory.filter((item) => item.mode === gameMode);
+  const standardErrors = standardAttempts.filter((item) => !item.winnerCorrect || !item.usedCardsCorrect);
+  const standardAccuracy = standardAttempts.length
+    ? Math.round(standardAttempts.filter((item) => item.winnerCorrect && item.usedCardsCorrect).length / standardAttempts.length * 100)
+    : 0;
+  const winnerErrors = standardAttempts.filter((item) => !item.winnerCorrect).length;
+  const usedCardErrors = standardAttempts.filter((item) => !item.usedCardsCorrect).length;
+  const chopErrors = standardAttempts.filter((item) => !item.winnerCorrect && item.isChop).length;
+  const rankStats = Array.from(new Set(standardErrors.map((item) => item.winningHandName)))
+    .map((name) => ({ name, errors: standardErrors.filter((item) => item.winningHandName === name).length }))
+    .sort((a, b) => b.errors - a.errors);
+
   return (
-    <div className="min-h-screen bg-black relative">
+    <div className="hand-strength-board hand-strength-board-bigo h-[100svh] overflow-hidden bg-black text-white relative">
       <div className="absolute inset-0 bg-gradient-to-br from-neutral-950 via-black to-neutral-950" />
-
-      <div className="relative z-10 flex items-center justify-between p-4">
-        <Button
-          data-testid="button-back"
-          onClick={onBack}
-          size="icon"
-          variant="secondary"
-          className="rounded-full"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </Button>
-
-        <div className="w-20" />
-
-        {showResult ? (
-          <Button
-            data-testid="button-new-game"
-            onClick={
-              dealCards
-            }
-            size="icon"
-            variant="secondary"
-            className="rounded-full"
-          >
-            <RotateCcw className="w-5 h-5" />
+      <div className="relative z-10 h-full flex flex-col px-2 pt-[max(6px,env(safe-area-inset-top))] pb-[max(6px,env(safe-area-inset-bottom))]">
+        <div className="flex items-center gap-2 shrink-0">
+          <Button data-testid="button-back" onClick={onBack} size="icon" variant="secondary" className="h-9 w-9 rounded-full shrink-0">
+            <ChevronLeft className="w-5 h-5" />
           </Button>
-        ) : selectedWinners.length >
-          0 ? (
-          <Button
-            data-testid="button-submit"
-            onClick={
-              handleSubmit
-            }
-            size="icon"
-            variant="secondary"
-            className="rounded-full"
-          >
-            <Check className="w-5 h-5" />
-          </Button>
-        ) : (
-          <div className="w-9" />
-        )}
-      </div>
-
-      {!showResult && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-20">
-          <Timer
-            isRunning={
-              timerRunning
-            }
-            onTimeUpdate={(time) =>
-              setCurrentTime(
-                time,
-              )
-            }
-          />
+          <div className="flex-1 text-center text-sm font-semibold tracking-wide">
+            {gameMode === 'omaha' ? 'OMAHA' : "HOLD’EM"}
+          </div>
+          {showResult ? (
+            <Button onClick={dealCards} size="icon" variant="secondary" className="h-9 w-9 rounded-full shrink-0">
+              <RotateCcw className="w-5 h-5" />
+            </Button>
+          ) : <div className="h-9 w-9 shrink-0" />}
         </div>
-      )}
 
-      <div
-        className="relative z-10 flex items-center justify-center py-2 sm:py-4"
-        style={{
-          minHeight:
-            'calc(100dvh - 100px)',
-        }}
-      >
-        <div className="w-full max-w-4xl px-2 sm:px-4">
-          <div className="grid grid-rows-[auto_auto_auto] gap-[clamp(12px,2.5svh,22px)]">
+        {!showResult && (
+          <div className="flex justify-center shrink-0 py-1">
+            <Timer isRunning={timerRunning} onTimeUpdate={setCurrentTime} className="!text-sm !px-3 !py-1" />
+          </div>
+        )}
 
-            <div className="flex justify-between items-start gap-2 sm:gap-4">
-              {playerHands[0] && (
-                <div className="max-w-[140px] sm:max-w-[180px]">
-                  <PlayerHand
-                    playerId={
-                      1
-                    }
-                    cards={
-                      playerHands[0]
-                    }
-                    onSelectWinner={() =>
-                      handleSelectWinner(
-                        1,
-                      )
-                    }
-                    isSelected={selectedWinners.includes(
-                      1,
-                    )}
-                    usedCards={
-                      evaluations[0]
-                        ?.usedCards ||
-                      []
-                    }
-                    showResult={
-                      showResult
-                    }
-                    isWinner={winners.includes(
-                      1,
-                    )}
-                    handName={
-                      evaluations[0]
-                        ?.name
-                    }
-                    disabled={
-                      showResult
-                    }
-                  />
-                </div>
-              )}
-
-              {playerHands[1] && (
-                <div className="max-w-[140px] sm:max-w-[180px]">
-                  <PlayerHand
-                    playerId={
-                      2
-                    }
-                    cards={
-                      playerHands[1]
-                    }
-                    onSelectWinner={() =>
-                      handleSelectWinner(
-                        2,
-                      )
-                    }
-                    isSelected={selectedWinners.includes(
-                      2,
-                    )}
-                    usedCards={
-                      evaluations[1]
-                        ?.usedCards ||
-                      []
-                    }
-                    showResult={
-                      showResult
-                    }
-                    isWinner={winners.includes(
-                      2,
-                    )}
-                    handName={
-                      evaluations[1]
-                        ?.name
-                    }
-                    disabled={
-                      showResult
-                    }
-                  />
-                </div>
-              )}
+        {showResult && standardResult && (
+          <div className="shrink-0 pt-2 pb-1">
+            <div className="grid grid-cols-2 gap-2">
+              <div className={standardResult.winnerCorrect ? 'rounded-lg border border-green-500 bg-green-950/70 px-2 py-1.5' : 'rounded-lg border border-red-500 bg-red-950/70 px-2 py-1.5'}>
+                <div className="text-sm font-bold">WINNER {standardResult.winnerCorrect ? '✓' : '✕'}</div>
+                <div className="text-[10px] text-white/75">勝負判斷</div>
+              </div>
+              <div className={standardResult.usedCardsCorrect ? 'rounded-lg border border-green-500 bg-green-950/70 px-2 py-1.5' : 'rounded-lg border border-red-500 bg-red-950/70 px-2 py-1.5'}>
+                <div className="text-sm font-bold">USED CARDS {standardResult.usedCardsCorrect ? '✓' : '✕'}</div>
+                <div className="text-[10px] text-white/75">選牌正確性</div>
+              </div>
             </div>
-
-            <div className="flex items-center justify-center">
-              <CommunityCards
-                cards={
-                  communityCards
-                }
-                usedCards={
-                  showResult &&
-                  winners.length >
-                    0
-                    ? evaluations.find(
-                        (
-                          evaluation,
-                        ) =>
-                          winners.includes(
-                            evaluation.playerId,
-                          ),
-                      )
-                        ?.usedCards ||
-                      []
-                    : []
-                }
-                showResult={
-                  showResult
-                }
-              />
+            <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-white/55">
+              <span>綠框＝正確　|　紅框＝選錯</span>
+              <span>{currentTime.toFixed(1)}s</span>
             </div>
-
-            <div className="flex justify-between items-end gap-2 sm:gap-4">
-              {playerHands[2] && (
-                <div className="max-w-[140px] sm:max-w-[180px]">
-                  <PlayerHand
-                    playerId={
-                      3
-                    }
-                    cards={
-                      playerHands[2]
-                    }
-                    onSelectWinner={() =>
-                      handleSelectWinner(
-                        3,
-                      )
-                    }
-                    isSelected={selectedWinners.includes(
-                      3,
-                    )}
-                    usedCards={
-                      evaluations[2]
-                        ?.usedCards ||
-                      []
-                    }
-                    showResult={
-                      showResult
-                    }
-                    isWinner={winners.includes(
-                      3,
-                    )}
-                    handName={
-                      evaluations[2]
-                        ?.name
-                    }
-                    disabled={
-                      showResult
-                    }
-                  />
+            <div className="mt-2 rounded-lg border border-white/15 bg-black/25 px-2 py-2">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[11px] font-semibold text-amber-200">錯誤分析・累積弱點</span>
+                <span className="text-[10px] text-white/55">{standardAttempts.length} 題紀錄 · 正確率 {standardAccuracy}%</span>
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10px]">
+                <div className="flex justify-between"><span className="text-white/70">Winner 判斷</span><span className="text-red-300">{winnerErrors} 次錯誤</span></div>
+                <div className="flex justify-between"><span className="text-white/70">Used Cards 選牌</span><span className="text-red-300">{usedCardErrors} 次錯誤</span></div>
+                <div className="flex justify-between"><span className="text-white/70">Chop 情境</span><span className="text-red-300">{chopErrors} 次錯誤</span></div>
+              </div>
+              {rankStats.length > 0 && (
+                <div className="mt-2 border-t border-white/10 pt-2 text-[10px]">
+                  <div className="mb-1 text-white/55">常出錯的獲勝牌型</div>
+                  {rankStats.slice(0, 3).map((item) => (
+                    <div key={item.name} className="flex justify-between py-0.5"><span>{item.name}</span><span className="text-red-300">{item.errors} 次</span></div>
+                  ))}
+                  <div className="mt-1 text-amber-100">下一手會提高相關牌型、Winner 與選牌弱點情境的出題比重。</div>
                 </div>
               )}
-
-              {playerHands[3] && (
-                <div className="max-w-[140px] sm:max-w-[180px]">
-                  <PlayerHand
-                    playerId={
-                      4
-                    }
-                    cards={
-                      playerHands[3]
-                    }
-                    onSelectWinner={() =>
-                      handleSelectWinner(
-                        4,
-                      )
-                    }
-                    isSelected={selectedWinners.includes(
-                      4,
-                    )}
-                    usedCards={
-                      evaluations[3]
-                        ?.usedCards ||
-                      []
-                    }
-                    showResult={
-                      showResult
-                    }
-                    isWinner={winners.includes(
-                      4,
-                    )}
-                    handName={
-                      evaluations[3]
-                        ?.name
-                    }
-                    disabled={
-                      showResult
-                    }
-                  />
-                </div>
-              )}
+              {standardAttempts.length === 0 && <div className="mt-1 text-[10px] text-white/45">完成作答後，系統會累積 Winner 與 Used Cards 兩項能力指標。</div>}
             </div>
           </div>
-        </div>
-      </div>
+        )}
 
-      {feedback && (
-        <FeedbackBanner
-          isCorrect={
-            feedback.isCorrect
-          }
-          message={
-            feedback.message
-          }
-          time={
-            feedback.time
-          }
-          onClose={() =>
-            setFeedback(
-              null,
-            )
-          }
-          onNewGame={
-            dealCards
-          }
-          onBack={
-            onBack
-          }
-        />
-      )}
+        <div className="flex-1 min-h-0 flex flex-col justify-center overflow-y-auto py-2">
+          {/* PLAYER HOLE CARDS — same row arrangement as Big O */}
+          <div className="flex flex-col gap-[clamp(22px,3.2svh,30px)]">
+            {playerHands.map((hand, index) => {
+              const playerId = index + 1;
+              const selected = standardSelectedCards[playerId] || [];
+              const isActive = activeStandardPlayerId === playerId;
+              return (
+                <div key={playerId} className={`flex items-center gap-2 rounded-lg px-1 py-1 ${isActive && gameMode === 'holdem' && !showResult ? 'bg-white/[0.06]' : ''}`}>
+                  <button
+                    type="button"
+                    disabled={showResult}
+                    onClick={() => setActiveStandardPlayerId(playerId)}
+                    className={`w-10 shrink-0 text-center text-[11px] font-semibold ${isActive ? 'text-amber-200' : 'text-white/60'}`}
+                  >
+                    P{playerId}
+                  </button>
+                  <div className="flex flex-1 justify-center gap-[clamp(14px,3.5vw,18px)]">
+                    {hand.map((card, cardIndex) => (
+                      <PlayingCard
+                        key={`p${playerId}-hole-${cardIndex}`}
+                        card={card}
+                        size="bigOHand"
+                        clickable={!showResult}
+                        onClick={() => updateStandardSelection(playerId, card)}
+                        selectedHigh={!showResult && selected.some((item) => sameCard(item, card))}
+                        className={getStandardCardClass(playerId, card)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* BOARD — shared bottom row, matching Big O */}
+          <div className="h-[clamp(10px,1.6svh,18px)] shrink-0" />
+          <div className="border-t border-white/20 pt-[clamp(7px,1.05svh,11px)]">
+            <div className="flex items-center gap-2">
+              <div className="w-10 shrink-0 text-center text-[9px] font-semibold tracking-wide text-white/65">
+                BOARD
+              </div>
+              <div className="flex flex-1 justify-center gap-[clamp(9px,2.2vw,14px)]">
+                {communityCards.map((card, cardIndex) => (
+                  <div key={`shared-board-hit-${cardIndex}`} className="relative z-10 shrink-0 p-0.5">
+                    <PlayingCard
+                      card={card}
+                      size="board"
+                      clickable={!showResult && gameMode === 'holdem'}
+                      onClick={() => updateStandardBoardSelection(card)}
+                      selectedHigh={!showResult && gameMode === 'holdem' && standardSelectedBoardCards.some((item) => sameCard(item, card))}
+                      className={showResult ? getStandardCardClass(standardResult?.actualWinners[0] || 1, card) : ''}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+            {gameMode === 'holdem' && (
+              <div className="mt-1 text-center text-[9px] text-white/45">
+                共用公牌：{standardSelectedBoardCards.length}/5
+              </div>
+            )}
+          </div>
+          <div className="mt-2 flex justify-center gap-4 text-[9px] text-white/40">
+            {playerHands.map((_, index) => {
+              const playerId = index + 1;
+              return (
+                <span key={playerId}>
+                  P{playerId}: {getStandardSelectedCards(playerId).length}/{gameMode === 'omaha' ? 2 : 5}
+                  {showResult && standardResult?.actualWinners.includes(playerId) ? ' · WINNER' : ''}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        {validationMessage && !showResult && (
+          <div className="shrink-0 text-center text-[11px] text-red-400 py-1">{validationMessage}</div>
+        )}
+
+        {!showResult ? (
+          <Button
+            type="button"
+            data-testid="button-submit"
+            onClick={handleSubmit}
+            className="shrink-0 h-11 w-full bg-white text-black hover:bg-white/90 font-semibold"
+          >
+            <Check className="w-4 h-4 mr-2" /> SUBMIT
+          </Button>
+        ) : (
+          <Button onClick={dealCards} className="shrink-0 h-11 w-full bg-green-600 hover:bg-green-700 text-white font-semibold">
+            NEXT HAND
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
