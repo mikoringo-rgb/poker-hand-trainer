@@ -93,6 +93,9 @@ export default function GameBoard({
   const [standardSelectedCards, setStandardSelectedCards] =
     useState<CardSelections>({});
 
+  const [standardSelectedBoardCards, setStandardSelectedBoardCards] =
+    useState<Card[]>([]);
+
   const [activeStandardPlayerId, setActiveStandardPlayerId] =
     useState(1);
 
@@ -284,6 +287,7 @@ export default function GameBoard({
     setCommunityCards(board);
 
     setStandardSelectedCards({});
+    setStandardSelectedBoardCards([]);
     setStandardResult(null);
     setActiveStandardPlayerId(1);
 
@@ -364,7 +368,8 @@ export default function GameBoard({
     // Selecting a player's hole card also makes that player the active
     // Hold'em target for subsequent shared-board selections.
     setActiveStandardPlayerId(playerId);
-    const maxCards = gameMode === 'omaha' ? 2 : 5;
+    // Hole cards are selected per player; the shared board is selected once.
+    const maxCards = 2;
     setStandardSelectedCards((previous) => {
       const current = previous[playerId] || [];
       const alreadySelected = includesCard(current, card);
@@ -376,6 +381,21 @@ export default function GameBoard({
     });
     setValidationMessage('');
   };
+
+  const updateStandardBoardSelection = (card: Card) => {
+    if (showResult || gameMode !== 'holdem') return;
+    setStandardSelectedBoardCards((previous) => {
+      if (includesCard(previous, card)) return previous.filter((item) => !sameCard(item, card));
+      if (previous.length >= 5) return previous;
+      return [...previous, card];
+    });
+    setValidationMessage('');
+  };
+
+  const getStandardSelectedCards = (playerId: number): Card[] =>
+    gameMode === 'holdem'
+      ? [...(standardSelectedCards[playerId] || []), ...standardSelectedBoardCards]
+      : standardSelectedCards[playerId] || [];
 
   const selectedWinnerIdsFromCards = (selections: CardSelections, requiredCards: number): number[] =>
     Object.entries(selections)
@@ -393,7 +413,7 @@ export default function GameBoard({
   const getStandardCardClass = (playerId: number, card: Card): string => {
     if (!showResult) return '';
     if (!standardResult?.actualWinners.includes(playerId)) return '';
-    const selected = standardSelectedCards[playerId] || [];
+    const selected = getStandardSelectedCards(playerId);
     const correct = getStandardCorrectCards(playerId);
     const selectedThis = includesCard(selected, card);
     const correctThis = includesCard(correct, card);
@@ -705,16 +725,24 @@ export default function GameBoard({
         evaluations.find((item) => item.playerId === playerId)?.allBestHoleCardCombos,
       ));
     } else {
-      const selectedWinnerIds = selectedWinnerIdsFromCards(standardSelectedCards, 5);
-      const hasIncompleteSelection = Object.values(standardSelectedCards).some((cards) => cards.length > 0 && cards.length !== 5);
-      if (selectedWinnerIds.length === 0 || hasIncompleteSelection) {
-        setValidationMessage('請只選出贏家，並為每位贏家從手牌與公牌中選滿 5 張。');
+      const combinedSelections: CardSelections = Object.fromEntries(
+        playerHands.map((_, index) => {
+          const playerId = index + 1;
+          return [playerId, getStandardSelectedCards(playerId)];
+        }),
+      );
+      const selectedWinnerIds = selectedWinnerIdsFromCards(combinedSelections, 5);
+      const hasIncompleteSelection = Object.entries(standardSelectedCards).some(
+        ([, cards]) => cards.length > 0 && getStandardSelectedCards(Number(Object.keys(standardSelectedCards).find((key) => standardSelectedCards[Number(key)] === cards) || 0)).length !== 5,
+      );
+      if (selectedWinnerIds.length === 0 || hasIncompleteSelection || standardSelectedBoardCards.length === 0) {
+        setValidationMessage('請選出贏家手牌，並將共用公牌選取一次，讓每位贏家合計選滿 5 張。');
         setTimerRunning(true);
         return;
       }
       winnerCorrect = sameNumberSet(selectedWinnerIds, actualWinners);
       usedCardsCorrect = winnerCorrect && actualWinners.every((playerId) => {
-        const selected = standardSelectedCards[playerId] || [];
+        const selected = combinedSelections[playerId] || [];
         const best = evaluations.find((item) => item.playerId === playerId)?.usedCards || [];
         return selected.length === 5 && best.length === 5 && selected.every((card) => includesCard(best, card));
       });
@@ -1308,25 +1336,22 @@ export default function GameBoard({
                 BOARD
               </div>
               <div className="flex flex-1 justify-center gap-[clamp(3px,1vw,6px)]">
-                {communityCards.map((card, cardIndex) => {
-                  const selected = standardSelectedCards[activeStandardPlayerId] || [];
-                  return (
-                    <PlayingCard
-                      key={`shared-board-${cardIndex}`}
-                      card={card}
-                      size="board"
-                      clickable={!showResult && gameMode === 'holdem'}
-                      onClick={() => gameMode === 'holdem' && updateStandardSelection(activeStandardPlayerId, card)}
-                      selectedHigh={!showResult && gameMode === 'holdem' && selected.some((item) => sameCard(item, card))}
-                      className={getStandardCardClass(activeStandardPlayerId, card)}
-                    />
-                  );
-                })}
+                {communityCards.map((card, cardIndex) => (
+                  <PlayingCard
+                    key={`shared-board-${cardIndex}`}
+                    card={card}
+                    size="board"
+                    clickable={!showResult && gameMode === 'holdem'}
+                    onClick={() => updateStandardBoardSelection(card)}
+                    selectedHigh={!showResult && gameMode === 'holdem' && standardSelectedBoardCards.some((item) => sameCard(item, card))}
+                    className={showResult ? getStandardCardClass(standardResult?.actualWinners[0] || 1, card) : ''}
+                  />
+                ))}
               </div>
             </div>
             {gameMode === 'holdem' && (
               <div className="mt-1 text-center text-[9px] text-white/45">
-                正在為 P{activeStandardPlayerId} 選牌 · {(standardSelectedCards[activeStandardPlayerId] || []).length}/5 selected
+                共用公牌：{standardSelectedBoardCards.length}/5
               </div>
             )}
           </div>
@@ -1335,7 +1360,7 @@ export default function GameBoard({
               const playerId = index + 1;
               return (
                 <span key={playerId}>
-                  P{playerId}: {(standardSelectedCards[playerId] || []).length}/{gameMode === 'omaha' ? 2 : 5}
+                  P{playerId}: {getStandardSelectedCards(playerId).length}/{gameMode === 'omaha' ? 2 : 5}
                   {showResult && standardResult?.actualWinners.includes(playerId) ? ' · WINNER' : ''}
                 </span>
               );
