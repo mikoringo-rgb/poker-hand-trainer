@@ -733,7 +733,7 @@ export default function GameBoard({
       );
       const selectedWinnerIds = selectedWinnerIdsFromCards(combinedSelections, 5);
       const hasIncompleteSelection = Object.entries(standardSelectedCards).some(
-        ([, cards]) => cards.length > 0 && getStandardSelectedCards(Number(Object.keys(standardSelectedCards).find((key) => standardSelectedCards[Number(key)] === cards) || 0)).length !== 5,
+        ([playerId, cards]) => cards.length > 0 && (combinedSelections[Number(playerId)] || []).length !== 5,
       );
       if (selectedWinnerIds.length === 0 || hasIncompleteSelection || standardSelectedBoardCards.length === 0) {
         setValidationMessage('請選出贏家手牌，並將共用公牌選取一次，讓每位贏家合計選滿 5 張。');
